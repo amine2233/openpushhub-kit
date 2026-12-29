@@ -1,0 +1,23 @@
+{
+  "name": "push-notification-kit",
+  "version": "1.0.0",
+  "description": "Receive PushHub push notifications in iOS / macOS apps with PushNotificationKit: configuration, user attach / logout policy, self-test, taps, images and testing.",
+  "author": {
+    "name": "Amine BENSALAH",
+    "email": "amine.bensalah@intech-consulting.fr"
+  },
+  "repository": "https://gitlab.com/intech-consulting-app/swift-packages/push-notification-kit",
+  "license": "RESTRICTED",
+  "keywords": [
+    "swift",
+    "swiftui",
+    "apns",
+    "push-notifications",
+    "pushhub",
+    "usernotifications",
+    "notification-service-extension",
+    "ios",
+    "macos"
+  ],
+  "skills": ["./skills/push-notification-kit"]
+}

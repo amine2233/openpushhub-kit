@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "push-notification-kit",
+  "description": "The PushNotificationKit Swift package, shipped with the skill that teaches an agent to integrate and test it.",
+  "owner": {
+    "name": "Amine BENSALAH",
+    "email": "amine.bensalah@intech-consulting.fr",
+    "url": "https://gitlab.com/intech-consulting-app/swift-packages/push-notification-kit"
+  },
+  "plugins": [
+    {
+      "name": "push-notification-kit",
+      "description": "Receive PushHub push notifications with PushNotificationKit: configuration, users, self-test, taps, images and testing.",
+      "source": "./",
+      "version": "1.0.0",
+      "category": "development",
+      "keywords": ["swift", "swiftui", "apns", "push-notifications", "pushhub"]
+    }
+  ]
+}
