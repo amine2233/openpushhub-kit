@@ -3,21 +3,21 @@
 ## Configuration
 
 ```swift
-try PushHubServerConfiguration(baseURL: URL | String, appID: UUID | String, serverKey: String)
-try PushHubServerConfiguration.fromEnvironment([String: String] = process env)   // PUSHHUB_BASE_URL, PUSHHUB_APP_ID, PUSHHUB_SERVER_KEY
-try PushHubServerConfiguration.fromEnvironmentFile("~/secrets/app.env")           // dotenv: NAME=value, export, quotes, # comments
+try OpenPushHubServerConfiguration(baseURL: URL | String, appID: UUID | String, serverKey: String)
+try OpenPushHubServerConfiguration.fromEnvironment([String: String] = process env)   // OPENPUSHHUB_BASE_URL, OPENPUSHHUB_APP_ID, OPENPUSHHUB_SERVER_KEY
+try OpenPushHubServerConfiguration.fromEnvironmentFile("~/secrets/app.env")           // dotenv: NAME=value, export, quotes, # comments
 configuration.serverKeyHint      // "sk_****abcd"; description / dump never show the key
 ```
 
-Errors (`PushHubServerConfigurationError`): `missingValue(name:)`, `invalidBaseURL`, `insecureBaseURL` (http
+Errors (`OpenPushHubServerConfigurationError`): `missingValue(name:)`, `invalidBaseURL`, `insecureBaseURL` (http
 outside localhost), `invalidAppID`, `invalidServerKey`, `clientKeyNotAllowed` (a `pk_` key),
 `unreadableEnvironmentFile`, `malformedEnvironmentFile(path:line:)`.
 
-## Client (`PushHubServerClient: PushHubServerAPIClient`, Sendable struct)
+## Client (`OpenPushHubServerClient: OpenPushHubServerAPIClient`, Sendable struct)
 
 ```swift
-PushHubServerClient(configuration:, transport: any HTTPTransport = URLSessionHTTPTransport(), retryPolicy: .default)
-try PushHubServerClient.fromEnvironment()
+OpenPushHubServerClient(configuration:, transport: any HTTPTransport = URLSessionHTTPTransport(), retryPolicy: .default)
+try OpenPushHubServerClient.fromEnvironment()
 ```
 
 | Member | HTTP |
@@ -27,9 +27,9 @@ try PushHubServerClient.fromEnvironment()
 | `status(of: UUID) -> PushReceipt` | `GET /v1/pushes/{id}` |
 | `waitUntilFinished(_:timeout: 60 s, pollInterval: 1 s, onProgress:) -> PushReceipt` | polls; throws `.timedOut(last)` |
 | `cancel(_ id:) -> PushReceipt` | `DELETE /v1/pushes/{id}`; 409 `.conflict` when final |
-| `health() -> PushHubHealth`, `verifyCredentials()` | `GET /health`, `GET /v1/pushes/<nil uuid>` (404 = key accepted) |
+| `health() -> OpenPushHubHealth`, `verifyCredentials()` | `GET /health`, `GET /v1/pushes/<nil uuid>` (404 = key accepted) |
 
-Headers: `Authorization: Bearer sk_…`, `X-PushHub-App-Id`, `Idempotency-Key` (generated per send).
+Headers: `Authorization: Bearer sk_…`, `X-OpenPushHub-App-Id`, `Idempotency-Key` (generated per send).
 
 `PushMessage`: `.alert(title:body:subtitle:)`, `.background(data:)`, members `title`, `subtitle`, `body`,
 `badge`, `sound` (`.default` / `.named(_)` / `.silent`), `imageURL`, `category`, `threadID`, `pushType`
@@ -43,13 +43,13 @@ completed, partiallyFailed, failed, cancelled; `isFinal`), `target`, `message`, 
 total, pending, sent, failed, invalidTokens, cancelled, skipped), `countsByPlatform["ios"]`, `series`,
 `error` (for example `BadDeviceToken`, `no active device`), dates.
 
-`PushHubServerError`: `invalidConfiguration`, `invalidRequest(PushMessageValidationError)` (nothing sent),
+`OpenPushHubServerError`: `invalidConfiguration`, `invalidRequest(PushMessageValidationError)` (nothing sent),
 `unauthorized` (401/403), `validation` (400/413/415/422, `.fields`), `notFound`, `conflict`,
 `rateLimited(retryAfter:)`, `server` (5xx), `transport(HTTPTransportError)`, `invalidResponse`,
 `timedOut(PushReceipt)`; `apiError`, `isTransient`.
 
-Retries (`PushHubServerRetryPolicy`, 3 attempts, 0.5 s doubling, `Retry-After` ≤ 8 s): GET / DELETE on
-network, 429, 5xx; POST only on 429 or a connection that failed before sending (PushHub ignores
+Retries (`OpenPushHubServerRetryPolicy`, 3 attempts, 0.5 s doubling, `Retry-After` ≤ 8 s): GET / DELETE on
+network, 429, 5xx; POST only on 429 or a connection that failed before sending (OpenPushHub ignores
 `Idempotency-Key` for now).
 
 ## pushctl
@@ -63,7 +63,7 @@ pushctl cancel <id> [--json]
 pushctl config check [--json]
 ```
 
-Config precedence: `--base-url` / `--app-id` > env `PUSHHUB_*` > `--env-file` (default `$PUSHHUB_ENV_FILE`).
+Config precedence: `--base-url` / `--app-id` > env `OPENPUSHHUB_*` > `--env-file` (default `$OPENPUSHHUB_ENV_FILE`).
 Server key: `--server-key-stdin` > env > file; never a flag value.
 
 Exit codes: 0 ok / completed, 2 partiallyFailed, 3 failed, 4 cancelled, 5 timeout, 10 not found, 11 conflict,

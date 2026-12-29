@@ -3,7 +3,7 @@ import Foundation
 import PushNotificationCore
 import UserNotifications
 
-/// A ready-made Notification Service Extension that attaches the image of PushHub's `image-url` key.
+/// A ready-made Notification Service Extension that attaches the image of OpenPushHub's `image-url` key.
 ///
 /// Make your extension's principal class a subclass:
 ///
@@ -13,7 +13,7 @@ import UserNotifications
 /// final class NotificationService: PushNotificationServiceExtension {}
 /// ```
 ///
-/// PushHub sets `mutable-content: 1` whenever a push has an image, so iOS runs the extension. Override
+/// OpenPushHub sets `mutable-content: 1` whenever a push has an image, so iOS runs the extension. Override
 /// ``modify(_:)`` to change the content further. When the time is up, the original content is delivered.
 open class PushNotificationServiceExtension: UNNotificationServiceExtension {
     private var delivery: ContentDelivery?

@@ -3,7 +3,8 @@ import Foundation
 /// How transient failures (network errors, 5xx, `unavailable`, 429) are retried.
 ///
 /// The delay doubles after each attempt (``initialDelay`` × ``multiplier``ⁿ, capped at ``maxDelay``); a
-/// `Retry-After` from PushHub wins when it is not longer than ``maxDelay``, otherwise the error is thrown.
+/// `Retry-After` from OpenPushHub wins when it is not longer than ``maxDelay``, otherwise the error is
+/// thrown.
 /// The test push is never retried: its 429 goes straight to the caller.
 public struct RetryPolicy: Sendable, Hashable {
     /// Total attempts, including the first one. `1` disables retries.

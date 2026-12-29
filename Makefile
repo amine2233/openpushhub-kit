@@ -2,18 +2,10 @@
 ############################ Variables ########################
 ###############################################################
 
-GITLAB_TOKEN="${GITLAB_API_TOKEN:=}"
-GITLAB_USER="${GITLAB_API_USER:=}"
 PROJECT_ROOT=$(shell pwd)
-MAIN_PACKAGE_SCHEME ?= "push-notification-kit"
+MAIN_PACKAGE_SCHEME ?= "openpushhub-kit"
 MAIN_LIBRARY_NAME ?= "PushNotificationKit"
 HOSTING_BASE_PATH ?= ""
-EXECUTOR_IMAGE ?= registry.gitlab.com/intech-consulting-app/shared/executor
-EXECUTOR_VERSION ?= 0.28.1
-
-GITLAB_API_TOKEN ?= ""
-GITLAB_PROJECT_ID ?= "90862951"
-GITLAB_API_URL ?= "https://gitlab.com"
 
 ###############################################################
 ######################### Defaults Cmd ########################
@@ -49,9 +41,6 @@ mint_install: mise_install
 	mise exec -- mint bootstrap
 
 mint_bootstrap: mint_install
-
-docker_login:
-	docker login registry.gitlab.com -u $(GITLAB_USER) -p $(GITLAB_TOKEN)
 
 ###############################################################
 ######################### Run Linter ##########################
@@ -105,14 +94,3 @@ build_documentation: mint_bootstrap
 	mise exec -- mint run executor xcodebuild docc\
 		--platform iOS\
 		--hosting-base-path "$(HOSTING_BASE_PATH)"\
-
-###############################################################
-###################### Run Gitlab-CLI #########################
-###############################################################
-
-labels_create: mint_bootstrap ## Create or update labels on gitlab.com
-	mise exec -- mint run gitlab-cli labels create\
-	  --project-id $(GITLAB_PROJECT_ID)\
-		--api-url $(GITLAB_API_URL)\
-		--access-token $(GITLAB_API_TOKEN)\
-	  --force

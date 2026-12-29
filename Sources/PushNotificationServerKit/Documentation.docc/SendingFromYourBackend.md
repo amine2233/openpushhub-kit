@@ -7,9 +7,9 @@ network.
 
 ```swift
 // Package.swift of the backend
-.package(url: "https://gitlab.com/intech-consulting-app/swift-packages/push-notification-kit.git", from: "1.0.0"),
+.package(url: "https://github.com/amine2233/openpushhub-kit.git", from: "1.0.0"),
 // target
-.product(name: "PushNotificationServerKit", package: "push-notification-kit"),
+.product(name: "PushNotificationServerKit", package: "openpushhub-kit"),
 ```
 
 Only Foundation (FoundationNetworking on Linux). `swift-argument-parser` is resolved for `pushctl` but not
@@ -21,46 +21,46 @@ Three values, from the environment or a secret store:
 
 | Variable | Meaning |
 | --- | --- |
-| `PUSHHUB_BASE_URL` | PushHub's public API, for example `https://pushhub.example.com:8445` |
-| `PUSHHUB_APP_ID` | The app UUID (admin, Apps) |
-| `PUSHHUB_SERVER_KEY` | The app's server key `sk_…` (secret) |
+| `OPENPUSHHUB_BASE_URL` | OpenPushHub's public API, for example `https://openpushhub.example.com:8445` |
+| `OPENPUSHHUB_APP_ID` | The app UUID (admin, Apps) |
+| `OPENPUSHHUB_SERVER_KEY` | The app's server key `sk_…` (secret) |
 
 ```swift
-let configuration = try PushHubServerConfiguration.fromEnvironment()
-// or try PushHubServerConfiguration.fromEnvironmentFile("~/secrets/my-app.env")
-// or try PushHubServerConfiguration(baseURL: url, appID: id, serverKey: secrets["pushhub"])
+let configuration = try OpenPushHubServerConfiguration.fromEnvironment()
+// or try OpenPushHubServerConfiguration.fromEnvironmentFile("~/secrets/my-app.env")
+// or try OpenPushHubServerConfiguration(baseURL: url, appID: id, serverKey: secrets["pushhub"])
 ```
 
 `https` is required (`http` only for localhost), the app id must be a UUID, the key must start with `sk_`
-(a `pk_` client key is refused with ``PushHubServerConfigurationError/clientKeyNotAllowed``). The
-configuration's description, `dump` and errors only show ``PushHubServerConfiguration/serverKeyHint``
+(a `pk_` client key is refused with ``OpenPushHubServerConfigurationError/clientKeyNotAllowed``). The
+configuration's description, `dump` and errors only show ``OpenPushHubServerConfiguration/serverKeyHint``
 (`sk_****abcd`).
 
 ## 3. Send
 
 ```swift
-let pushHub = PushHubServerClient(configuration: configuration)
+let openPushHub = OpenPushHubServerClient(configuration: configuration)
 
 // One user (every device of that user, iOS and Android)
-let receipt = try await pushHub.send(.alert(title: "New message", body: "Sarah: hi!"), toUsers: ["u-123"])
+let receipt = try await openPushHub.send(.alert(title: "New message", body: "Sarah: hi!"), toUsers: ["u-123"])
 
 // Everyone, a badge and an image
 var message = PushMessage.alert(title: "New version", body: "Discover the redesign")
 message.badge = 1
 message.imageURL = URL(string: "https://cdn.example.com/hero.png")
-try await pushHub.sendToAll(message)
+try await openPushHub.sendToAll(message)
 
 // Silent refresh (no alert)
-try await pushHub.sendSilent(data: RefreshPush(scope: "inbox"), to: .user("u-123"))
+try await openPushHub.sendSilent(data: RefreshPush(scope: "inbox"), to: .user("u-123"))
 
 // Follow it (optional)
-let final = try await pushHub.waitUntilFinished(receipt.id, timeout: .seconds(30))
+let final = try await openPushHub.waitUntilFinished(receipt.id, timeout: .seconds(30))
 print(final.status, final.progress.sent, final.countsByPlatform["ios"]?.invalidTokens ?? 0)
 ```
 
 A push is final when ``PushStatus/isFinal``: `completed` (every attempted delivery accepted),
 `partiallyFailed`, `failed` (for example `no active device`, or every token invalid) or `cancelled`.
-``PushHubServerAPIClient/cancel(_:)`` stops the deliveries not attempted yet.
+``OpenPushHubServerAPIClient/cancel(_:)`` stops the deliveries not attempted yet.
 
 ## 4. Share the payload type with the app
 
@@ -73,7 +73,7 @@ public struct ChatMessagePush: Codable, Sendable {
 }
 
 // Backend
-try await pushHub.send(.alert(title: sender.name, body: preview), toUsers: [recipientID],
+try await openPushHub.send(.alert(title: sender.name, body: preview), toUsers: [recipientID],
                        data: ChatMessagePush(conversationID: conversation.id, messageID: message.id))
 
 // App (PushNotificationKit)
@@ -84,13 +84,13 @@ See PushNotificationShared's overview for the encoding rules (top-level keys, IS
 
 ## 5. Errors and retries
 
-``PushHubServerError`` is typed: `invalidRequest` (refused before sending), `unauthorized` (wrong or rotated
-key), `validation` (with ``PushHubServerError/fields``), `notFound`, `conflict`, `rateLimited(retryAfter:)`,
+``OpenPushHubServerError`` is typed: `invalidRequest` (refused before sending), `unauthorized` (wrong or rotated
+key), `validation` (with ``OpenPushHubServerError/fields``), `notFound`, `conflict`, `rateLimited(retryAfter:)`,
 `server`, `transport`, `timedOut`.
 
-``PushHubServerRetryPolicy`` retries reads and cancels on network errors, 429 and 5xx. A **send** is only
-retried when PushHub cannot have stored it (429, or a connection that failed before the request left):
-PushHub does not deduplicate on the `Idempotency-Key` header yet, so a timeout or a 5xx after the request left
+``OpenPushHubServerRetryPolicy`` retries reads and cancels on network errors, 429 and 5xx. A **send** is only
+retried when OpenPushHub cannot have stored it (429, or a connection that failed before the request left):
+OpenPushHub does not deduplicate on the `Idempotency-Key` header yet, so a timeout or a 5xx after the request left
 is thrown rather than risk notifying users twice. Pass your own key (`send(_:to:idempotencyKey:)`, for
 example a job id) to be ready when it does.
 
@@ -103,34 +103,34 @@ import PushNotificationServerKit
 import Vapor
 
 extension Application {
-    private struct PushHubKey: StorageKey { typealias Value = any PushHubServerAPIClient }
+    private struct OpenPushHubKey: StorageKey { typealias Value = any OpenPushHubServerAPIClient }
 
-    var pushHub: any PushHubServerAPIClient {
+    var openPushHub: any OpenPushHubServerAPIClient {
         get {
-            guard let client = storage[PushHubKey.self] else { fatalError("Set app.pushHub in configure(_:)") }
+            guard let client = storage[OpenPushHubKey.self] else { fatalError("Set app.openPushHub in configure(_:)") }
             return client
         }
-        set { storage[PushHubKey.self] = newValue }
+        set { storage[OpenPushHubKey.self] = newValue }
     }
 }
 
 extension Request {
-    var pushHub: any PushHubServerAPIClient { application.pushHub }
+    var openPushHub: any OpenPushHubServerAPIClient { application.openPushHub }
 }
 
 // configure.swift
-app.pushHub = try PushHubServerClient(configuration: .fromEnvironment())   // PUSHHUB_* of the process
+app.openPushHub = try OpenPushHubServerClient(configuration: .fromEnvironment())   // OPENPUSHHUB_* of the process
 
 // a route
 app.post("conversations", ":id", "messages") { req async throws -> HTTPStatus in
     let message = try req.content.decode(NewMessage.self)
-    try await req.pushHub.send(.alert(title: message.senderName, body: message.text), toUsers: [message.recipientID],
+    try await req.openPushHub.send(.alert(title: message.senderName, body: message.text), toUsers: [message.recipientID],
                                data: ChatMessagePush(conversationID: req.parameters.get("id")!, messageID: message.id))
     return .accepted
 }
 ```
 
-Typing the storage as `any PushHubServerAPIClient` lets tests set `app.pushHub = FakePushHubServerClient()`.
+Typing the storage as `any OpenPushHubServerAPIClient` lets tests set `app.openPushHub = FakeOpenPushHubServerClient()`.
 
 ### Another HTTP stack
 
@@ -161,7 +161,7 @@ struct AsyncHTTPClientTransport: HTTPTransport {
     }
 }
 
-let pushHub = PushHubServerClient(configuration: configuration, transport: AsyncHTTPClientTransport(client: .shared))
+let openPushHub = OpenPushHubServerClient(configuration: configuration, transport: AsyncHTTPClientTransport(client: .shared))
 ```
 
 ## 7. Tests
@@ -169,15 +169,15 @@ let pushHub = PushHubServerClient(configuration: configuration, transport: Async
 ```swift
 import PushNotificationKitTesting
 
-let pushHub = FakePushHubServerClient()
-try await ChatNotifier(pushHub: pushHub).messageReceived(message)
+let openPushHub = FakeOpenPushHubServerClient()
+try await ChatNotifier(openPushHub: openPushHub).messageReceived(message)
 
-let sent = try #require(pushHub.sends.first)
+let sent = try #require(openPushHub.sends.first)
 #expect(sent.target == .users(["u-2"]))
 #expect(try sent.decodeData(ChatMessagePush.self).conversationID == "c-1")
 
-pushHub.onSend { _, _ throws(PushHubServerError) in throw .rateLimited(retryAfter: .seconds(5)) }
-pushHub.onStatus { id, read in .fixture(id: id, status: read < 2 ? .sending : .failed) }
+openPushHub.onSend { _, _ throws(OpenPushHubServerError) in throw .rateLimited(retryAfter: .seconds(5)) }
+openPushHub.onStatus { id, read in .fixture(id: id, status: read < 2 ? .sending : .failed) }
 ```
 
 ## Not in Swift?
@@ -185,11 +185,11 @@ pushHub.onStatus { id, read in .fixture(id: id, status: read < 2 ? .sending : .f
 The API is plain HTTP:
 
 ```bash
-curl -sS https://pushhub.example.com:8445/v1/pushes \
-  -H "Authorization: Bearer $PUSHHUB_SERVER_KEY" -H 'Content-Type: application/json' \
+curl -sS https://openpushhub.example.com:8445/v1/pushes \
+  -H "Authorization: Bearer $OPENPUSHHUB_SERVER_KEY" -H 'Content-Type: application/json' \
   -d '{"target":{"type":"users","userIds":["u-123"]},"notification":{"title":"Hi","body":"There","data":{"conversationID":"c-42"}}}'
 # 202 {"id":"…","status":"queued",…}  then GET /v1/pushes/{id}, DELETE /v1/pushes/{id} to cancel
 ```
 
-PushHub's `openapi.json` (OpenAPI 3.1, at the root of the PushHub repository) describes `/v1/pushes`: generate
+OpenPushHub's `openapi.json` (OpenAPI 3.1, at the root of the OpenPushHub repository) describes `/v1/pushes`: generate
 a client for TypeScript, Kotlin, Python or Go with your usual OpenAPI generator.

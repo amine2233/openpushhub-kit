@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import PushNotificationCore
 
-@Suite("PushHubHTTPClient")
+@Suite("OpenPushHubHTTPClient")
 struct HTTPClientTests {
     let registration = DeviceRegistration(
         token: Fixtures.token,
@@ -24,8 +24,8 @@ struct HTTPClientTests {
         let request = try #require(MockURLProtocol.requests(for: baseURL).first)
         #expect(request.method == "POST")
         #expect(request.url.path == "/v1/devices")
-        #expect(request.header("X-PushHub-Client-Key") == "pk_TestClientKey0123456789abcdefgh")
-        #expect(request.header("X-PushHub-App-Id") == Fixtures.appID)
+        #expect(request.header("X-OpenPushHub-Client-Key") == "pk_TestClientKey0123456789abcdefgh")
+        #expect(request.header("X-OpenPushHub-App-Id") == Fixtures.appID)
         #expect(request.header("Content-Type") == "application/json")
         #expect(request.header("Authorization") == nil)
         let json = try #require(request.json)
@@ -84,7 +84,7 @@ struct HTTPClientTests {
         #expect(request.method == "DELETE")
         #expect(request.url.path == "/v1/devices/\(Fixtures.token)")
         #expect(request.body.isEmpty)
-        #expect(request.header("X-PushHub-Client-Key") != nil)
+        #expect(request.header("X-OpenPushHub-Client-Key") != nil)
     }
 
     @Test("POST /v1/devices/{token}/test sends title and body and decodes APNs' answer")
@@ -200,11 +200,11 @@ struct HTTPClientTests {
     }
 
     @Test("401, 404, 409 keep their codes", arguments: [
-        (401, "unauthorized", PushHubErrorCode.unauthorized),
-        (404, "not_found", PushHubErrorCode.notFound),
-        (409, "conflict", PushHubErrorCode.conflict)
+        (401, "unauthorized", OpenPushHubErrorCode.unauthorized),
+        (404, "not_found", OpenPushHubErrorCode.notFound),
+        (409, "conflict", OpenPushHubErrorCode.conflict)
     ])
-    func codes(status: Int, code: String, expected: PushHubErrorCode) async throws {
+    func codes(status: Int, code: String, expected: OpenPushHubErrorCode) async throws {
         let baseURL = MockURLProtocol.register { _ in StubResponse(
             status: status,
             json: Fixtures.errorJSON(code: code, reason: "nope")
@@ -215,7 +215,7 @@ struct HTTPClientTests {
                 DeviceUpdate(userId: .clear)
             )
         }
-        #expect(error == .server(PushHubAPIError(statusCode: status, code: expected, reason: "nope")))
+        #expect(error == .server(OpenPushHubAPIError(statusCode: status, code: expected, reason: "nope")))
     }
 
     @Test("429 becomes rateLimited with the Retry-After delay")
@@ -249,7 +249,7 @@ struct HTTPClientTests {
         let error = await #expect(throws: PushNotificationError.self) {
             try await Fixtures.client(baseURL: baseURL).registerDevice(registration)
         }
-        #expect(error == .server(PushHubAPIError(statusCode: 502, code: .unknown, reason: "HTTP 502")))
+        #expect(error == .server(OpenPushHubAPIError(statusCode: 502, code: .unknown, reason: "HTTP 502")))
         #expect(error?.isTransient == true)
     }
 

@@ -4,9 +4,9 @@ import Testing
 
 @Suite("PushNotificationPayload")
 struct PayloadTests {
-    @Test("decodes the PushHub APNs payload: aps, image-url and custom data keys")
-    func pushHubPayload() throws {
-        // What PushHub's APNsPayload builder sends, as iOS hands it over (JSON → Foundation objects).
+    @Test("decodes the OpenPushHub APNs payload: aps, image-url and custom data keys")
+    func openPushHubPayload() throws {
+        // What OpenPushHub's APNsPayload builder sends, as iOS hands it over (JSON → Foundation objects).
         let json = """
         {"aps":{"alert":{"title":"Order shipped","subtitle":"Order #1234","body":"On its way"},"badge":1,
          "sound":"default","category":"ORDER","thread-id":"orders","mutable-content":1},
@@ -120,7 +120,7 @@ struct EnvironmentTests {
             .currentEnvironment() == .production)
     }
 
-    @Test("the system context is filled and within PushHub's limits")
+    @Test("the system context is filled and within OpenPushHub's limits")
     func systemContext() {
         let context = SystemDeviceContextProvider(infoDictionary: [
             "CFBundleShortVersionString": "1.4.0", "CFBundleVersion": "52"

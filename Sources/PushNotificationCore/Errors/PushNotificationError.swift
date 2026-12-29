@@ -18,11 +18,11 @@ public enum PushNotificationError: Error, Sendable, Hashable, LocalizedError {
     case apnsRegistrationFailed(String)
     /// Too many requests (the test push allows 1 per device per 10 s): retry after the delay.
     case rateLimited(retryAfter: Duration?)
-    /// PushHub refused the request.
-    case server(PushHubAPIError)
-    /// The request did not reach PushHub (offline, DNS, TLS, timeout…). `code` is the `URLError` code.
+    /// OpenPushHub refused the request.
+    case server(OpenPushHubAPIError)
+    /// The request did not reach OpenPushHub (offline, DNS, TLS, timeout…). `code` is the `URLError` code.
     case network(code: Int, message: String)
-    /// PushHub answered something the SDK could not read.
+    /// OpenPushHub answered something the SDK could not read.
     case invalidResponse(String)
 
     /// Whether retrying the same request later may succeed.
@@ -47,7 +47,7 @@ public enum PushNotificationError: Error, Sendable, Hashable, LocalizedError {
         case let .invalidConfiguration(error):
             error.errorDescription
         case .notRegistered:
-            "This device is not registered with PushHub yet."
+            "This device is not registered with OpenPushHub yet."
         case .invalidDeviceToken:
             "The APNs device token is empty."
         case .invalidUserID:
@@ -63,11 +63,11 @@ public enum PushNotificationError: Error, Sendable, Hashable, LocalizedError {
                 "Too many requests: retry later."
             }
         case let .server(error):
-            "PushHub refused the request (\(error.statusCode) \(error.code)): \(error.reason)"
+            "OpenPushHub refused the request (\(error.statusCode) \(error.code)): \(error.reason)"
         case let .network(_, message):
-            "PushHub is unreachable: \(message)"
+            "OpenPushHub is unreachable: \(message)"
         case let .invalidResponse(message):
-            "Unexpected PushHub response: \(message)"
+            "Unexpected OpenPushHub response: \(message)"
         }
     }
 }

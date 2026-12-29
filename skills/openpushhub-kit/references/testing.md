@@ -6,12 +6,12 @@ Add `PushNotificationKitTesting` to test targets only.
 
 | Fake | Replaces |
 | --- | --- |
-| `FakePushHubAPIClient` | `PushHubAPIClient`; records `calls`, script with `onRegister`, `onUpdate`, `onUnregister`, `onTest` (`(token, PushTestRequest)`) |
+| `FakeOpenPushHubAPIClient` | `OpenPushHubAPIClient`; records `calls`, script with `onRegister`, `onUpdate`, `onUnregister`, `onTest` (`(token, PushTestRequest)`) |
 | `InMemoryPushTokenStore` | `PushTokenStore` (`storedState`, `saveCount`) |
 | `FakePushAuthorizationProvider(granted:status:)` | permission (`requestedOptions`, `remoteRegistrationCount`) |
 | `RecordingPushLogger` | logging (`messages`) |
 | `FixedAPNsEnvironmentProvider`, `FixedDeviceContextProvider` (Core) | environment, device metadata |
-| `FakePushHubServerClient` | `PushHubServerAPIClient` (backend); records `sends` (`message`, `target`, `idempotencyKey`, `decodeData(_:)`) and `calls`; script with `onSend`, `onStatus { id, read in … }`, `onCancel`, `setHealth`, `setCredentialsError` |
+| `FakeOpenPushHubServerClient` | `OpenPushHubServerAPIClient` (backend); records `sends` (`message`, `target`, `idempotencyKey`, `decodeData(_:)`) and `calls`; script with `onSend`, `onStatus { id, read in … }`, `onCancel`, `setHealth`, `setCredentialsError` |
 
 Fixtures: `PushNotificationConfiguration.fixture()`, `PushDevice.fixture(...)`, `PushTestResult.fixture(deliveryStatus:reason:httpStatus:)`,
 `PushNotificationDependencies.fake(client:store:authorization:logger:)`.
@@ -23,7 +23,7 @@ Fixtures: `PushNotificationConfiguration.fixture()`, `PushDevice.fixture(...)`, 
     @Test func loginAttachesUser() async throws {
         PushNotifications.shared.resetForTesting()
         defer { PushNotifications.shared.resetForTesting() }
-        let client = FakePushHubAPIClient()
+        let client = FakeOpenPushHubAPIClient()
         PushNotifications.configure(.fixture(), dependencies: .fake(client: client))
 
         try await PushNotifications.shared.register(deviceToken: Data(repeating: 1, count: 32))
@@ -42,18 +42,18 @@ protocol (adapter over the singleton) so most tests need no singleton at all.
 ```swift
 client.onTest { _, _ in PushTestResult.fixture(deliveryStatus: .invalidToken, reason: "BadDeviceToken", httpStatus: 400) }
 client.onTest { _, _ throws(PushNotificationError) in throw .rateLimited(retryAfter: .seconds(10)) }
-client.onUpdate { _, _ throws(PushNotificationError) in throw .server(PushHubAPIError(statusCode: 404, code: .notFound, reason: "gone")) }
+client.onUpdate { _, _ throws(PushNotificationError) in throw .server(OpenPushHubAPIError(statusCode: 404, code: .notFound, reason: "gone")) }
 ```
 
 ## Backend use cases
 
 ```swift
-let pushHub = FakePushHubServerClient()
-try await ChatNotifier(pushHub: pushHub).messageReceived(message)       // depends on `any PushHubServerAPIClient`
-let sent = try #require(pushHub.sends.first)
+let openPushHub = FakeOpenPushHubServerClient()
+try await ChatNotifier(openPushHub: openPushHub).messageReceived(message)       // depends on `any OpenPushHubServerAPIClient`
+let sent = try #require(openPushHub.sends.first)
 #expect(sent.target == .users(["u-2"]))
 #expect(try sent.decodeData(ChatMessagePush.self).conversationID == "c-1")
-pushHub.onStatus { id, read in .fixture(id: id, status: read < 2 ? .sending : .failed) }   // PushReceipt.fixture
+openPushHub.onStatus { id, read in .fixture(id: id, status: read < 2 ? .sending : .failed) }   // PushReceipt.fixture
 ```
 
 Default fake: sends are accepted `queued`, a status read answers `completed`. Validation runs like the real
@@ -67,9 +67,9 @@ with `PushNotificationPayload(userInfo: ["aps": ["content-available": 1], "kind"
 
 ## Live
 
-`swift test --filter LiveIntegrationTests` with `PUSHHUB_TEST_BASE_URL`, `PUSHHUB_TEST_APP_ID`,
-`PUSHHUB_TEST_CLIENT_KEY` (a throwaway PushHub app): fake token → APNs `BadDeviceToken`.
+`swift test --filter LiveIntegrationTests` with `OPENPUSHHUB_TEST_BASE_URL`, `OPENPUSHHUB_TEST_APP_ID`,
+`OPENPUSHHUB_TEST_CLIENT_KEY` (a throwaway OpenPushHub app): fake token → APNs `BadDeviceToken`.
 
-`swift test --filter ServerLiveIntegrationTests` with `PUSHHUB_BASE_URL`, `PUSHHUB_APP_ID`,
-`PUSHHUB_SERVER_KEY`, `PUSHHUB_TEST_CLIENT_KEY`, `PUSHHUB_SERVER_LIVE_USER`: registers a fake device, sends
+`swift test --filter ServerLiveIntegrationTests` with `OPENPUSHHUB_BASE_URL`, `OPENPUSHHUB_APP_ID`,
+`OPENPUSHHUB_SERVER_KEY`, `OPENPUSHHUB_TEST_CLIENT_KEY`, `OPENPUSHHUB_SERVER_LIVE_USER`: registers a fake device, sends
 with the server key → push `failed`, 1 invalid token, error `BadDeviceToken`.

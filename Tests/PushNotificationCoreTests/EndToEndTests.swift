@@ -4,17 +4,17 @@ import Synchronization
 import Testing
 @testable import PushNotificationCore
 
-/// The real HTTP client and service against a mocked URLProtocol, emulating PushHub's behaviour.
+/// The real HTTP client and service against a mocked URLProtocol, emulating OpenPushHub's behaviour.
 @Suite("Service over HTTP (mocked URLProtocol)")
 struct EndToEndTests {
-    /// A tiny in-memory PushHub: devices by token, PATCH needs a known active device, 1 test per 10 s.
-    final class FakePushHub: Sendable {
+    /// A tiny in-memory OpenPushHub: devices by token, PATCH needs a known active device, 1 test per 10 s.
+    final class FakeOpenPushHub: Sendable {
         private let devices = Mutex<[String: (userId: String?, active: Bool)]>([:])
         private let tests = Mutex(0)
 
         func handle(_ request: RecordedRequest) -> StubResponse {
             let parts = request.url.pathComponents.filter { $0 != "/" }
-            guard request.header("X-PushHub-Client-Key") == "pk_TestClientKey0123456789abcdefgh" else {
+            guard request.header("X-OpenPushHub-Client-Key") == "pk_TestClientKey0123456789abcdefgh" else {
                 return StubResponse(
                     status: 401,
                     json: Fixtures.errorJSON(code: "unauthorized", reason: "unknown client key")
@@ -111,7 +111,7 @@ struct EndToEndTests {
 
     @Test("anonymous register → identify → test push → logout → unregister")
     func fullFlow() async throws {
-        let hub = FakePushHub()
+        let hub = FakeOpenPushHub()
         let baseURL = MockURLProtocol.register { hub.handle($0) }
         let store = InMemoryPushTokenStore()
         let service = try PushNotificationService(
@@ -162,9 +162,9 @@ struct EndToEndTests {
         ])
     }
 
-    @Test("a device PushHub forgot is registered again with the user on identify")
+    @Test("a device OpenPushHub forgot is registered again with the user on identify")
     func forgottenDevice() async throws {
-        let hub = FakePushHub()
+        let hub = FakeOpenPushHub()
         let baseURL = MockURLProtocol.register { hub.handle($0) }
         let service = try PushNotificationService(
             configuration: PushNotificationConfiguration(

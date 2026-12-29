@@ -21,7 +21,7 @@ struct SendCommand: AsyncParsableCommand {
         commandName: "send",
         abstract: "Send a push to every device, some users or some devices.",
         discussion: """
-        The push is queued (HTTP 202); add --wait to follow it until PushHub reports its final status.
+        The push is queued (HTTP 202); add --wait to follow it until OpenPushHub reports its final status.
 
         Examples:
           pushctl send --env-file ~/secrets/my-app.env --user u-123 --title Hello --body World --wait
@@ -42,7 +42,7 @@ struct SendCommand: AsyncParsableCommand {
 
     @Option(
         name: .customLong("device"),
-        help: ArgumentHelp("A PushHub device UUID (repeatable).", valueName: "uuid")
+        help: ArgumentHelp("An OpenPushHub device UUID (repeatable).", valueName: "uuid")
     )
     var devices: [String] = []
 
@@ -122,7 +122,7 @@ struct SendCommand: AsyncParsableCommand {
         }
 
         if let invalid = devices.first(where: { UUID(uuidString: $0) == nil }) {
-            throw ValidationError("--device expects a PushHub device UUID, got \(invalid).")
+            throw ValidationError("--device expects an OpenPushHub device UUID, got \(invalid).")
         }
         if sound != nil, silentSound {
             throw ValidationError("--sound and --silent-sound are mutually exclusive.")
@@ -199,7 +199,7 @@ struct SendCommand: AsyncParsableCommand {
             json = Data(data.utf8)
             origin = "--data"
         } else if let dataFile {
-            let path = PushHubEnvironmentFile.expandingTilde(dataFile)
+            let path = OpenPushHubEnvironmentFile.expandingTilde(dataFile)
             guard let contents = FileManager.default.contents(atPath: path) else {
                 throw PushCtlError.unreadableFile(path: dataFile)
             }

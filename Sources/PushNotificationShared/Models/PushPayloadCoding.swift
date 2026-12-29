@@ -30,7 +30,7 @@ public enum PushPayloadCoding {
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let text = try container.decode(String.self)
-            guard let date = PushHubWire.parseDate(text) else {
+            guard let date = OpenPushHubWire.parseDate(text) else {
                 throw DecodingError.dataCorruptedError(
                     in: container,
                     debugDescription: "invalid ISO-8601 date \(text)"

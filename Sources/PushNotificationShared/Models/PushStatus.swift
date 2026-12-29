@@ -1,6 +1,6 @@
 import Foundation
 
-/// The status of a push on PushHub.
+/// The status of a push on OpenPushHub.
 ///
 /// Lifecycle: ``queued`` → ``resolving`` → ``sending`` → ``completed`` | ``partiallyFailed`` | ``failed``;
 /// ``queued`` / ``resolving`` / ``sending`` / ``retrying`` → ``cancelled``; a finished push can be retried

@@ -4,14 +4,14 @@ import Testing
 
 /// A backend use case, as an integrator writes it: it depends on the protocol, not on HTTP.
 struct ChatNotifier {
-    let pushHub: any PushHubServerAPIClient
+    let openPushHub: any OpenPushHubServerAPIClient
 
     func messageReceived(
         conversationID: String,
         from sender: String,
         to recipient: String
     ) async throws -> PushReceipt {
-        try await pushHub.send(
+        try await openPushHub.send(
             .alert(title: sender, body: "New message"),
             toUsers: [recipient],
             data: ChatMessagePush(
@@ -26,12 +26,12 @@ struct ChatNotifier {
     }
 }
 
-@Suite("FakePushHubServerClient")
+@Suite("FakeOpenPushHubServerClient")
 struct FakeServerClientTests {
     @Test("records sends with their typed data")
     func recordsSends() async throws {
-        let fake = FakePushHubServerClient()
-        let receipt = try await ChatNotifier(pushHub: fake).messageReceived(
+        let fake = FakeOpenPushHubServerClient()
+        let receipt = try await ChatNotifier(openPushHub: fake).messageReceived(
             conversationID: "c-1",
             from: "Sarah",
             to: "u-2"
@@ -47,7 +47,7 @@ struct FakeServerClientTests {
 
     @Test("status completes by default; wait returns at once")
     func defaultStatus() async throws {
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         let receipt = try await fake.sendToAll(.alert(title: "x"))
         let final = try await fake.waitUntilFinished(receipt.id, pollInterval: .milliseconds(1))
         #expect(final.status == .completed)
@@ -56,11 +56,11 @@ struct FakeServerClientTests {
 
     @Test("scripted outcomes and errors")
     func scripted() async throws {
-        let fake = FakePushHubServerClient()
-        fake.onSend { _, _ throws(PushHubServerError) in
+        let fake = FakeOpenPushHubServerClient()
+        fake.onSend { _, _ throws(OpenPushHubServerError) in
             throw .rateLimited(retryAfter: .seconds(3))
         }
-        await #expect(throws: PushHubServerError.rateLimited(retryAfter: .seconds(3))) {
+        await #expect(throws: OpenPushHubServerError.rateLimited(retryAfter: .seconds(3))) {
             try await fake.sendToAll(.alert(title: "x"))
         }
         fake.onStatus { id, read in
@@ -72,8 +72,8 @@ struct FakeServerClientTests {
 
     @Test("validation runs like the real client")
     func validates() async {
-        let fake = FakePushHubServerClient()
-        await #expect(throws: PushHubServerError.invalidRequest(.missingText)) {
+        let fake = FakeOpenPushHubServerClient()
+        await #expect(throws: OpenPushHubServerError.invalidRequest(.missingText)) {
             try await fake.sendToAll(.alert())
         }
         #expect(fake.sends.isEmpty)
@@ -81,9 +81,9 @@ struct FakeServerClientTests {
 
     @Test("cancel and unknown pushes")
     func cancel() async throws {
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         let receipt = try await fake.sendToAll(.alert(title: "x"))
         #expect(try await fake.cancel(receipt.id).status == .cancelled)
-        await #expect(throws: PushHubServerError.self) { try await fake.status(of: UUID()) }
+        await #expect(throws: OpenPushHubServerError.self) { try await fake.status(of: UUID()) }
     }
 }

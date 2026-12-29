@@ -1,19 +1,19 @@
 {
-  "name": "push-notification-kit",
+  "name": "openpushhub-kit",
   "version": "1.0.0",
-  "description": "PushHub push notifications end to end: receive them in iOS / macOS apps (PushNotificationKit: configuration, users, self-test, taps, silent pushes, images) and send them from any Swift backend or the pushctl CLI (PushNotificationServerKit), with shared Codable payloads and testing fakes.",
+  "description": "OpenPushHub push notifications end to end: receive them in iOS / macOS apps (PushNotificationKit: configuration, users, self-test, taps, silent pushes, images) and send them from any Swift backend or the pushctl CLI (PushNotificationServerKit), with shared Codable payloads and testing fakes.",
   "author": {
     "name": "Amine BENSALAH",
     "email": "amine.bensalah@intech-consulting.fr"
   },
-  "repository": "https://gitlab.com/intech-consulting-app/swift-packages/push-notification-kit",
+  "repository": "https://github.com/amine2233/openpushhub-kit",
   "license": "RESTRICTED",
   "keywords": [
     "swift",
     "swiftui",
     "apns",
     "push-notifications",
-    "pushhub",
+    "openpushhub",
     "usernotifications",
     "notification-service-extension",
     "ios",
@@ -24,6 +24,6 @@
     "cli"
   ],
   "skills": [
-    "./skills/push-notification-kit"
+    "./skills/openpushhub-kit"
   ]
 }

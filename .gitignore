@@ -12,7 +12,7 @@ log.log
 public
 .openclaw/
 
-# Sample app: generated project and local PushHub values (client key)
+# Sample app: generated project and local OpenPushHub values (client key)
 Examples/PushNotificationSample/*.xcodeproj
-Examples/PushNotificationSample/Config/PushHub.local.xcconfig
+Examples/PushNotificationSample/Config/OpenPushHub.local.xcconfig
 *.env

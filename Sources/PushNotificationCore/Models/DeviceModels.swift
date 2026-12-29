@@ -8,7 +8,7 @@ public enum APNsEnvironment: String, Sendable, Hashable, Codable, CaseIterable {
     case production
 }
 
-/// The platform of a device, as PushHub knows it. Apple devices (iOS and macOS) are `ios`: they all go
+/// The platform of a device, as OpenPushHub knows it. Apple devices (iOS and macOS) are `ios`: they all go
 /// through APNs.
 public enum DevicePlatform: String, Sendable, Hashable, Codable {
     /// Any Apple device, delivered through APNs.
@@ -17,9 +17,9 @@ public enum DevicePlatform: String, Sendable, Hashable, Codable {
     case android
 }
 
-/// The body of `POST /v1/devices`: what PushHub stores about this installation.
+/// The body of `POST /v1/devices`: what OpenPushHub stores about this installation.
 ///
-/// Field names match the PushHub API. `nil` members are omitted, and PushHub clears the stored value
+/// Field names match the OpenPushHub API. `nil` members are omitted, and OpenPushHub clears the stored value
 /// (registration is a full upsert).
 public struct DeviceRegistration: Sendable, Hashable, Codable {
     /// The APNs device token, lowercase hexadecimal.
@@ -63,9 +63,9 @@ public struct DeviceRegistration: Sendable, Hashable, Codable {
 
 /// One member of a partial update: absent (keep the stored value), explicit `null` (clear it) or a new value.
 public enum FieldUpdate<Value: Sendable & Hashable>: Sendable, Hashable {
-    /// The member is omitted: PushHub keeps the stored value.
+    /// The member is omitted: OpenPushHub keeps the stored value.
     case unchanged
-    /// The member is sent as `null`: PushHub clears the stored value.
+    /// The member is sent as `null`: OpenPushHub clears the stored value.
     case clear
     /// The member is sent with this value.
     case set(Value)
@@ -126,7 +126,7 @@ public struct DeviceUpdate: Sendable, Hashable, Encodable {
     }
 }
 
-/// The lifecycle status of a device on PushHub.
+/// The lifecycle status of a device on OpenPushHub.
 public enum PushDeviceStatus: String, Sendable, Hashable, Codable {
     /// Receives pushes.
     case active
@@ -144,11 +144,11 @@ public enum PushDeviceStatus: String, Sendable, Hashable, Codable {
     }
 }
 
-/// A device as stored by PushHub (the `Device` of the API).
+/// A device as stored by OpenPushHub (the `Device` of the API).
 public struct PushDevice: Sendable, Hashable, Codable, Identifiable {
-    /// PushHub device identifier.
+    /// OpenPushHub device identifier.
     public var id: UUID
-    /// PushHub app identifier.
+    /// OpenPushHub app identifier.
     public var appId: UUID
     /// Device platform.
     public var platform: DevicePlatform

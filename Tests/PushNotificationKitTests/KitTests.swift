@@ -77,7 +77,7 @@ struct KitTests {
     func configureFromInfoPlist() {
         PushNotifications.shared.resetForTesting()
         defer { PushNotifications.shared.resetForTesting() }
-        #expect(throws: PushNotificationConfigurationError.missingValue(key: "PushHubBaseURL")) {
+        #expect(throws: PushNotificationConfigurationError.missingValue(key: "OpenPushHubBaseURL")) {
             try PushNotifications.configure(
                 bundle: Bundle(for: BundleToken.self),
                 options: PushNotificationOptions(installsNotificationCenterDelegate: false)
@@ -90,7 +90,7 @@ struct KitTests {
     func platformDependencies() {
         let dependencies = PushNotificationDependencies.platform(for: .fixture())
         #expect(dependencies.authorization is UserNotificationsAuthorizationProvider)
-        #expect(dependencies.client is PushHubHTTPClient)
+        #expect(dependencies.client is OpenPushHubHTTPClient)
     }
 
     @Test("the app delegate forwards a remote notification to the background handler and stream")

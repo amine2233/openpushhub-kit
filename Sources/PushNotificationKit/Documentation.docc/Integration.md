@@ -2,9 +2,9 @@
 
 Step by step, from an empty app to a test push on a device.
 
-## 1. PushHub
+## 1. OpenPushHub
 
-Create the app in the PushHub admin with the app's bundle id as iOS bundle id. Note the **app id** and the
+Create the app in the OpenPushHub admin with the app's bundle id as iOS bundle id. Note the **app id** and the
 **client key** (`pk_…`). The **server key** (`sk_…`) is shown once: give it to your backend only. It sends
 pushes (`POST /v1/pushes`) and must never ship in an app.
 
@@ -16,13 +16,13 @@ notifications. Use `development` for Debug and `production` for Release builds.
 ## 3. Configuration per build
 
 ```text
-// PushHub.xcconfig — `//` starts a comment, so write the URL as https:/$()/host
-PUSHHUB_BASE_URL = https:/$()/pushhub.example.com:8445
-PUSHHUB_APP_ID = 838AFBB7-0045-4D85-9BBA-5FF938009546
-PUSHHUB_CLIENT_KEY = pk_...
+// OpenPushHub.xcconfig — `//` starts a comment, so write the URL as https:/$()/host
+OPENPUSHHUB_BASE_URL = https:/$()/openpushhub.example.com:8445
+OPENPUSHHUB_APP_ID = 838AFBB7-0045-4D85-9BBA-5FF938009546
+OPENPUSHHUB_CLIENT_KEY = pk_...
 ```
 
-Map them in Info.plist under `PushHubBaseURL`, `PushHubAppID` and `PushHubClientKey`.
+Map them in Info.plist under `OpenPushHubBaseURL`, `OpenPushHubAppID` and `OpenPushHubClientKey`.
 
 ## 4. Launch
 
@@ -106,5 +106,5 @@ let result = try await PushNotifications.shared.sendTestNotification()
 // result.isAccepted, result.reason ("BadDeviceToken", "DeviceTokenNotForTopic"…), result.httpStatus
 ```
 
-`DeviceTokenNotForTopic` means the PushHub bundle id differs from the app's; `BadDeviceToken` on a real
+`DeviceTokenNotForTopic` means the OpenPushHub bundle id differs from the app's; `BadDeviceToken` on a real
 device usually means a sandbox token sent to production (or the reverse).

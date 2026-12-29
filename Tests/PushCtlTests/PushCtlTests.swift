@@ -94,9 +94,9 @@ struct ConfigurationPrecedenceTests {
     @Test("flags > environment > env file")
     func precedence() async throws {
         let file = try CLIFixtures.envFile("""
-        PUSHHUB_BASE_URL=https://from-file.example.com
-        PUSHHUB_APP_ID=\(otherAppID)
-        PUSHHUB_SERVER_KEY=sk_fromFile123
+        OPENPUSHHUB_BASE_URL=https://from-file.example.com
+        OPENPUSHHUB_APP_ID=\(otherAppID)
+        OPENPUSHHUB_SERVER_KEY=sk_fromFile123
         """)
         defer { try? FileManager.default.removeItem(atPath: file) }
 
@@ -110,10 +110,10 @@ struct ConfigurationPrecedenceTests {
         // Environment wins over the file.
         invocation = await CLIFixtures.run(["config", "check", "--env-file", file])
         configuration = try #require(invocation.configurations.first)
-        #expect(configuration.baseURL.host == "pushhub.example.com")
+        #expect(configuration.baseURL.host == "openpushhub.example.com")
         #expect(configuration.appID.uuidString == CLIFixtures.appID)
         #expect(configuration.serverKeyHint == "sk_****wxyz")
-        #expect(invocation.stdout.contains("(environment PUSHHUB_BASE_URL)"))
+        #expect(invocation.stdout.contains("(environment OPENPUSHHUB_BASE_URL)"))
 
         // Flags win over the environment.
         invocation = await CLIFixtures.run([
@@ -127,18 +127,39 @@ struct ConfigurationPrecedenceTests {
         #expect(invocation.stdout.contains("(flag --app-id)"))
     }
 
-    @Test("PUSHHUB_ENV_FILE names the default env file")
+    @Test("OPENPUSHHUB_ENV_FILE names the default env file")
     func envFileVariable() async throws {
         let file = try CLIFixtures.envFile("""
-        PUSHHUB_BASE_URL=https://from-file.example.com
-        PUSHHUB_APP_ID=\(otherAppID)
-        PUSHHUB_SERVER_KEY=sk_fromFile123
+        OPENPUSHHUB_BASE_URL=https://from-file.example.com
+        OPENPUSHHUB_APP_ID=\(otherAppID)
+        OPENPUSHHUB_SERVER_KEY=sk_fromFile123
         """)
         defer { try? FileManager.default.removeItem(atPath: file) }
-        let invocation = await CLIFixtures.run(["config", "check"], environment: ["PUSHHUB_ENV_FILE": file])
+        let invocation = await CLIFixtures.run(
+            ["config", "check"],
+            environment: ["OPENPUSHHUB_ENV_FILE": file]
+        )
         #expect(invocation.exitCode == 0)
         #expect(invocation.configurations.first?.baseURL.host == "from-file.example.com")
         #expect(invocation.stdout.contains("(file \(file))"))
+    }
+
+    @Test("the deprecated PUSHHUB_ variables and PUSHHUB_ENV_FILE are still read")
+    func legacyVariables() async throws {
+        let file = try CLIFixtures.envFile("""
+        PUSHHUB_BASE_URL=https://from-file.example.com
+        PUSHHUB_APP_ID=\(otherAppID)
+        """)
+        defer { try? FileManager.default.removeItem(atPath: file) }
+        let invocation = await CLIFixtures.run(
+            ["config", "check"],
+            environment: ["PUSHHUB_ENV_FILE": file, "PUSHHUB_SERVER_KEY": "sk_fromLegacy4321"]
+        )
+        #expect(invocation.exitCode == 0)
+        #expect(invocation.configurations.first?.baseURL.host == "from-file.example.com")
+        #expect(invocation.configurations.first?.serverKeyHint == "sk_****4321")
+        #expect(invocation.stdout
+            .contains("(environment PUSHHUB_SERVER_KEY (deprecated, use OPENPUSHHUB_SERVER_KEY))"))
     }
 
     @Test("--server-key-stdin wins over the environment")
@@ -157,10 +178,10 @@ struct ConfigurationPrecedenceTests {
     func missing() async {
         let invocation = await CLIFixtures.run(
             ["config", "check"],
-            environment: ["PUSHHUB_BASE_URL": "https://x.example.com"]
+            environment: ["OPENPUSHHUB_BASE_URL": "https://x.example.com"]
         )
         #expect(invocation.exitCode == PushCtlExitCode.configuration.rawValue)
-        #expect(invocation.stderr.contains("PUSHHUB_APP_ID"))
+        #expect(invocation.stderr.contains("OPENPUSHHUB_APP_ID"))
         let emptyStdin = await CLIFixtures.run(["config", "check", "--server-key-stdin"], stdin: nil)
         #expect(emptyStdin.exitCode == PushCtlExitCode.configuration.rawValue)
     }
@@ -168,7 +189,7 @@ struct ConfigurationPrecedenceTests {
     @Test("a client key exits 78 with the explicit message")
     func clientKey() async {
         var environment = CLIFixtures.environment
-        environment["PUSHHUB_SERVER_KEY"] = "pk_ClientKey0123456789"
+        environment["OPENPUSHHUB_SERVER_KEY"] = "pk_ClientKey0123456789"
         let invocation = await CLIFixtures.run(["send", "--all", "--title", "x"], environment: environment)
         #expect(invocation.exitCode == PushCtlExitCode.configuration.rawValue)
         #expect(invocation.stderr.contains("client key (pk_"))
@@ -184,8 +205,8 @@ struct ConfigurationPrecedenceTests {
 
 @Suite("pushctl exit codes and output")
 struct ExitCodeTests {
-    func finalReceipt(_ status: PushStatus, error: String? = nil) -> FakePushHubServerClient {
-        let fake = FakePushHubServerClient()
+    func finalReceipt(_ status: PushStatus, error: String? = nil) -> FakeOpenPushHubServerClient {
+        let fake = FakeOpenPushHubServerClient()
         fake.onStatus { id, read in
             read < 2
                 ? .fixture(
@@ -207,7 +228,7 @@ struct ExitCodeTests {
 
     @Test("send without --wait: queued, exit 0, follow-up hint")
     func sendQueued() async throws {
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         let invocation = await CLIFixtures.run(["send", "--user", "u-123", "--title", "Hi"], client: fake)
         #expect(invocation.exitCode == 0)
         let sent = try #require(fake.sends.first)
@@ -236,7 +257,7 @@ struct ExitCodeTests {
         #expect(!invocation.stderr.contains("error: "), "a finished push is not reported as an error")
     }
 
-    @Test("send --wait --json prints the PushHub Push JSON only")
+    @Test("send --wait --json prints the OpenPushHub Push JSON only")
     func sendWaitJSON() async throws {
         let invocation = await CLIFixtures.run(
             ["send", "--all", "--title", "Hi", "--wait", "--json"],
@@ -254,7 +275,7 @@ struct ExitCodeTests {
 
     @Test("--wait timeout exits 5 and prints the last status")
     func timeout() async {
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         fake.onStatus { id, _ in .fixture(
             id: id,
             status: .sending,
@@ -271,7 +292,7 @@ struct ExitCodeTests {
 
     @Test("server errors map to their exit code", arguments: [
         (
-            PushHubServerError.unauthorized(PushHubAPIError(
+            OpenPushHubServerError.unauthorized(OpenPushHubAPIError(
                 statusCode: 401,
                 code: .unauthorized,
                 reason: "bad key"
@@ -279,7 +300,7 @@ struct ExitCodeTests {
             PushCtlExitCode.unauthorized
         ),
         (
-            .validation(PushHubAPIError(
+            .validation(OpenPushHubAPIError(
                 statusCode: 422,
                 code: .validationFailed,
                 reason: "bad",
@@ -289,12 +310,12 @@ struct ExitCodeTests {
         ),
         (.rateLimited(retryAfter: .seconds(5)), .rateLimited),
         (.transport(HTTPTransportError(URLError(.cannotConnectToHost))), .unavailable),
-        (.server(PushHubAPIError(statusCode: 500, code: .unknown, reason: "HTTP 500")), .unavailable),
+        (.server(OpenPushHubAPIError(statusCode: 500, code: .unknown, reason: "HTTP 500")), .unavailable),
         (.invalidResponse("garbage"), .failure)
     ])
-    func serverErrors(error: PushHubServerError, expected: PushCtlExitCode) async {
-        let fake = FakePushHubServerClient()
-        fake.onSend { _, _ throws(PushHubServerError) in throw error }
+    func serverErrors(error: OpenPushHubServerError, expected: PushCtlExitCode) async {
+        let fake = FakeOpenPushHubServerClient()
+        fake.onSend { _, _ throws(OpenPushHubServerError) in throw error }
         let invocation = await CLIFixtures.run(["send", "--all", "--title", "Hi"], client: fake)
         #expect(invocation.exitCode == expected.rawValue)
         #expect(invocation.stderr.hasPrefix("error: "))
@@ -302,9 +323,9 @@ struct ExitCodeTests {
 
     @Test("errors with --json are a JSON envelope on stderr")
     func jsonError() async throws {
-        let fake = FakePushHubServerClient()
-        fake.onSend { _, _ throws(PushHubServerError) in
-            throw .validation(PushHubAPIError(
+        let fake = FakeOpenPushHubServerClient()
+        fake.onSend { _, _ throws(OpenPushHubServerError) in
+            throw .validation(OpenPushHubAPIError(
                 statusCode: 422,
                 code: .validationFailed,
                 reason: "bad",
@@ -343,7 +364,7 @@ struct ExitCodeTests {
     func dataFile() async throws {
         let path = try CLIFixtures.envFile(#"{"kind":"refresh","ids":[1,2]}"#)
         defer { try? FileManager.default.removeItem(atPath: path) }
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         let invocation = await CLIFixtures.run(
             ["send", "--all", "--background", "--data-file", path],
             client: fake
@@ -355,7 +376,7 @@ struct ExitCodeTests {
 
     @Test("status, status --watch, not found")
     func status() async {
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         fake.onStatus { id, _ in .fixture(id: id, status: .partiallyFailed) }
         let id = UUID().uuidString
         let plain = await CLIFixtures.run(["status", id], client: fake)
@@ -369,15 +390,15 @@ struct ExitCodeTests {
 
     @Test("cancel: cancelled, or 11 when already finished")
     func cancel() async {
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         fake.onCancel { id in .fixture(id: id, status: .cancelled) }
         let cancelled = await CLIFixtures.run(["cancel", UUID().uuidString], client: fake)
         #expect(cancelled.exitCode == 0)
         #expect(cancelled.stdout.contains("cancelled"))
 
-        let finished = FakePushHubServerClient()
-        finished.onCancel { _ throws(PushHubServerError) in
-            throw .conflict(PushHubAPIError(
+        let finished = FakeOpenPushHubServerClient()
+        finished.onCancel { _ throws(OpenPushHubServerError) in
+            throw .conflict(OpenPushHubAPIError(
                 statusCode: 409,
                 code: .conflict,
                 reason: "push already completed"
@@ -390,8 +411,8 @@ struct ExitCodeTests {
 
     @Test("config check: masked key, health, credentials; 77 when refused")
     func configCheck() async throws {
-        let fake = FakePushHubServerClient()
-        fake.setHealth(PushHubHealth(status: "ok", version: "0.1.0"))
+        let fake = FakeOpenPushHubServerClient()
+        fake.setHealth(OpenPushHubHealth(status: "ok", version: "0.1.0"))
         let invocation = await CLIFixtures.run(["config", "check"], client: fake)
         #expect(invocation.exitCode == 0)
         #expect(invocation.stdout.contains("sk_****wxyz"))
@@ -405,7 +426,7 @@ struct ExitCodeTests {
         #expect(object["serverKey"] as? String == "sk_****wxyz")
         #expect(object["serverKeyAccepted"] as? Bool == true)
 
-        fake.setCredentialsError(.unauthorized(PushHubAPIError(
+        fake.setCredentialsError(.unauthorized(OpenPushHubAPIError(
             statusCode: 401,
             code: .unauthorized,
             reason: "unknown key"
@@ -416,7 +437,7 @@ struct ExitCodeTests {
 
     @Test("the server key never appears in any output")
     func neverPrintsTheKey() async {
-        let fake = FakePushHubServerClient()
+        let fake = FakeOpenPushHubServerClient()
         for arguments in [
             ["config", "check"], ["config", "check", "--json"],
             ["send", "--all", "--title", "x", "--wait"], ["send", "--all", "--title", "x", "--json"],

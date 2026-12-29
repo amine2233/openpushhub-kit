@@ -24,7 +24,7 @@ struct ConfigurationTests {
     func serverKeyRejected() throws {
         let error = #expect(throws: PushNotificationConfigurationError.self) {
             try PushNotificationConfiguration(
-                baseURL: #require(URL(string: "https://pushhub.test")),
+                baseURL: #require(URL(string: "https://openpushhub.test")),
                 appID: appID,
                 clientKey: "sk_0123456789012345678901234567890123456789"
             )
@@ -40,7 +40,7 @@ struct ConfigurationTests {
     func invalidClientKey(key: String) throws {
         #expect(throws: PushNotificationConfigurationError.self) {
             try PushNotificationConfiguration(
-                baseURL: #require(URL(string: "https://pushhub.test")),
+                baseURL: #require(URL(string: "https://openpushhub.test")),
                 appID: appID,
                 clientKey: key
             )
@@ -50,7 +50,7 @@ struct ConfigurationTests {
     @Test("the description masks the client key")
     func masked() throws {
         let configuration = try PushNotificationConfiguration(
-            baseURL: #require(URL(string: "https://pushhub.test")), appID: appID, clientKey: clientKey
+            baseURL: #require(URL(string: "https://openpushhub.test")), appID: appID, clientKey: clientKey
         )
         #expect(!configuration.description.contains(clientKey))
         #expect(configuration.description.contains("pk_****6789"))
@@ -60,7 +60,7 @@ struct ConfigurationTests {
     func invalidAppID() throws {
         let error = #expect(throws: PushNotificationConfigurationError.self) {
             try PushNotificationConfiguration(
-                baseURL: #require(URL(string: "https://pushhub.test")),
+                baseURL: #require(URL(string: "https://openpushhub.test")),
                 appID: "app-1",
                 clientKey: clientKey
             )
@@ -68,7 +68,7 @@ struct ConfigurationTests {
         #expect(error == .invalidAppID("app-1"))
     }
 
-    @Test("requires https", arguments: ["http://pushhub.test", "http://192.168.0.2:8097"])
+    @Test("requires https", arguments: ["http://openpushhub.test", "http://192.168.0.2:8097"])
     func requiresHTTPS(url: String) throws {
         let error = #expect(throws: PushNotificationConfigurationError.self) {
             try PushNotificationConfiguration(
@@ -101,7 +101,7 @@ struct ConfigurationTests {
 
     @Test(
         "rejects other schemes, queries and missing hosts",
-        arguments: ["ftp://pushhub.test", "https://pushhub.test?x=1", "pushhub.test"]
+        arguments: ["ftp://openpushhub.test", "https://openpushhub.test?x=1", "openpushhub.test"]
     )
     func invalidURL(url: String) throws {
         #expect(throws: PushNotificationConfigurationError.self) {
@@ -114,10 +114,10 @@ struct ConfigurationTests {
     }
 
     @Test("drops a trailing slash or /v1", arguments: [
-        ("https://pushhub.test/", "https://pushhub.test"),
-        ("https://pushhub.test/v1", "https://pushhub.test"),
-        ("https://pushhub.test/v1/", "https://pushhub.test"),
-        ("https://proxy.test/pushhub/", "https://proxy.test/pushhub")
+        ("https://openpushhub.test/", "https://openpushhub.test"),
+        ("https://openpushhub.test/v1", "https://openpushhub.test"),
+        ("https://openpushhub.test/v1/", "https://openpushhub.test"),
+        ("https://proxy.test/openpushhub/", "https://proxy.test/openpushhub")
     ])
     func normalisesPath(input: String, expected: String) throws {
         let configuration = try PushNotificationConfiguration(
@@ -131,32 +131,54 @@ struct ConfigurationTests {
     @Test("reads Info.plist keys, trimming whitespace")
     func infoPlist() throws {
         let configuration = try PushNotificationConfiguration(infoDictionary: [
-            "PushHubBaseURL": " https://pushhub.test ",
-            "PushHubAppID": appID,
-            "PushHubClientKey": "\(clientKey)\n",
-            "PushHubAPNsEnvironment": "production"
+            "OpenPushHubBaseURL": " https://openpushhub.test ",
+            "OpenPushHubAppID": appID,
+            "OpenPushHubClientKey": "\(clientKey)\n",
+            "OpenPushHubAPNsEnvironment": "production"
         ])
-        #expect(configuration.baseURL.absoluteString == "https://pushhub.test")
+        #expect(configuration.baseURL.absoluteString == "https://openpushhub.test")
         #expect(configuration.clientKey == clientKey)
         #expect(configuration.apnsEnvironment == .production)
     }
 
+    @Test("falls back to the deprecated PushHub* Info.plist keys, the new keys win")
+    func legacyInfoPlist() throws {
+        let legacy = try PushNotificationConfiguration(infoDictionary: [
+            "PushHubBaseURL": "https://legacy.test",
+            "PushHubAppID": appID,
+            "PushHubClientKey": clientKey,
+            "PushHubAPNsEnvironment": "sandbox"
+        ])
+        #expect(legacy.baseURL.absoluteString == "https://legacy.test")
+        #expect(legacy.apnsEnvironment == .sandbox)
+
+        let mixed = try PushNotificationConfiguration(infoDictionary: [
+            "OpenPushHubBaseURL": "https://openpushhub.test",
+            "PushHubBaseURL": "https://legacy.test",
+            "OpenPushHubAppID": "$(OPENPUSHHUB_APP_ID)",
+            "PushHubAppID": appID,
+            "OpenPushHubClientKey": clientKey
+        ])
+        #expect(mixed.baseURL.absoluteString == "https://openpushhub.test")
+        #expect(mixed.appID.uuidString == appID)
+    }
+
     @Test("reports the missing Info.plist key, including unset xcconfig variables")
     func infoPlistMissing() {
-        #expect(throws: PushNotificationConfigurationError.missingValue(key: "PushHubClientKey")) {
+        #expect(throws: PushNotificationConfigurationError.missingValue(key: "OpenPushHubClientKey")) {
             try PushNotificationConfiguration(infoDictionary: [
-                "PushHubBaseURL": "https://pushhub.test", "PushHubAppID": appID
+                "OpenPushHubBaseURL": "https://openpushhub.test", "OpenPushHubAppID": appID
             ])
         }
-        #expect(throws: PushNotificationConfigurationError.missingValue(key: "PushHubAppID")) {
+        #expect(throws: PushNotificationConfigurationError.missingValue(key: "OpenPushHubAppID")) {
             try PushNotificationConfiguration(infoDictionary: [
-                "PushHubBaseURL": "https://pushhub.test", "PushHubAppID": "$(PUSHHUB_APP_ID)",
-                "PushHubClientKey": clientKey
+                "OpenPushHubBaseURL": "https://openpushhub.test", "OpenPushHubAppID": "$(OPENPUSHHUB_APP_ID)",
+                "OpenPushHubClientKey": clientKey
             ])
         }
-        #expect(throws: PushNotificationConfigurationError.missingValue(key: "PushHubBaseURL")) {
+        #expect(throws: PushNotificationConfigurationError.missingValue(key: "OpenPushHubBaseURL")) {
             try PushNotificationConfiguration(infoDictionary: [
-                "PushHubBaseURL": "", "PushHubAppID": appID, "PushHubClientKey": clientKey
+                "OpenPushHubBaseURL": "", "OpenPushHubAppID": appID, "OpenPushHubClientKey": clientKey
             ])
         }
     }
@@ -165,8 +187,8 @@ struct ConfigurationTests {
     func infoPlistServerKey() {
         #expect(throws: PushNotificationConfigurationError.serverKeyNotAllowed) {
             try PushNotificationConfiguration(infoDictionary: [
-                "PushHubBaseURL": "https://pushhub.test", "PushHubAppID": appID,
-                "PushHubClientKey": "sk_secret"
+                "OpenPushHubBaseURL": "https://openpushhub.test", "OpenPushHubAppID": appID,
+                "OpenPushHubClientKey": "sk_secret"
             ])
         }
     }

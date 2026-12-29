@@ -27,8 +27,8 @@ targets:
           - "*.entitlements"
           - Info.plist
     configFiles:
-      Debug: Config/PushHub.xcconfig
-      Release: Config/PushHub.xcconfig
+      Debug: Config/OpenPushHub.xcconfig
+      Release: Config/OpenPushHub.xcconfig
     dependencies:
       - package: PushNotificationKit
         product: PushNotificationKit

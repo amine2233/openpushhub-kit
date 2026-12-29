@@ -2,20 +2,21 @@ import Foundation
 @_exported import PushNotificationServerKit
 import Synchronization
 
-/// A scriptable ``PushHubServerAPIClient`` that records every push, for backend tests.
+/// A scriptable ``OpenPushHubServerAPIClient`` that records every push, for backend tests.
 ///
 /// By default a send is accepted (`queued`) and every status read answers it `completed`, every
 /// delivery sent. Script outcomes with ``onSend(_:)``, ``onStatus(_:)`` and ``onCancel(_:)``.
 ///
 /// ```swift
-/// let pushHub = FakePushHubServerClient()
-/// let notifier = ChatNotifier(pushHub: pushHub)          // depends on `any PushHubServerAPIClient`
+/// let openPushHub = FakeOpenPushHubServerClient()
+/// let notifier = ChatNotifier(openPushHub: openPushHub)          // depends on `any
+/// OpenPushHubServerAPIClient`
 /// try await notifier.messageReceived(message)
-/// let sent = try #require(pushHub.sends.first)
+/// let sent = try #require(openPushHub.sends.first)
 /// #expect(sent.target == .users(["u-2"]))
 /// #expect(try sent.decodeData(ChatMessagePush.self).conversationID == "c-1")
 /// ```
-public final class FakePushHubServerClient: PushHubServerAPIClient, Sendable {
+public final class FakeOpenPushHubServerClient: OpenPushHubServerAPIClient, Sendable {
     /// One recorded `send`.
     public struct Send: Sendable, Hashable {
         /// The message as sent.
@@ -48,12 +49,12 @@ public final class FakePushHubServerClient: PushHubServerAPIClient, Sendable {
     }
 
     /// Answers a send.
-    public typealias SendHandler = @Sendable (PushMessage, PushTarget) throws(PushHubServerError)
+    public typealias SendHandler = @Sendable (PushMessage, PushTarget) throws(OpenPushHubServerError)
         -> PushReceipt
     /// Answers a status read; the second argument counts the reads of this push (1, 2…).
-    public typealias StatusHandler = @Sendable (UUID, Int) throws(PushHubServerError) -> PushReceipt
+    public typealias StatusHandler = @Sendable (UUID, Int) throws(OpenPushHubServerError) -> PushReceipt
     /// Answers a cancel.
-    public typealias CancelHandler = @Sendable (UUID) throws(PushHubServerError) -> PushReceipt
+    public typealias CancelHandler = @Sendable (UUID) throws(OpenPushHubServerError) -> PushReceipt
 
     private struct State {
         var calls: [Call] = []
@@ -63,8 +64,8 @@ public final class FakePushHubServerClient: PushHubServerAPIClient, Sendable {
         var onSend: SendHandler?
         var onStatus: StatusHandler?
         var onCancel: CancelHandler?
-        var health = PushHubHealth(status: "ok", version: "fake")
-        var credentialsError: PushHubServerError?
+        var health = OpenPushHubHealth(status: "ok", version: "fake")
+        var credentialsError: OpenPushHubServerError?
     }
 
     private let state = Mutex(State())
@@ -102,22 +103,22 @@ public final class FakePushHubServerClient: PushHubServerAPIClient, Sendable {
     }
 
     /// Sets the `health()` answer.
-    public func setHealth(_ health: PushHubHealth) {
+    public func setHealth(_ health: OpenPushHubHealth) {
         state.withLock { $0.health = health }
     }
 
     /// Makes `verifyCredentials()` throw `error` (`nil`: accepted).
-    public func setCredentialsError(_ error: PushHubServerError?) {
+    public func setCredentialsError(_ error: OpenPushHubServerError?) {
         state.withLock { $0.credentialsError = error }
     }
 
-    // MARK: - PushHubServerAPIClient
+    // MARK: - OpenPushHubServerAPIClient
 
     public func send(
         _ message: PushMessage,
         to target: PushTarget,
         idempotencyKey: String?
-    ) async throws(PushHubServerError) -> PushReceipt {
+    ) async throws(OpenPushHubServerError) -> PushReceipt {
         let handler = state.withLock { state in
             state.calls.append(.send(message, target))
             return state.onSend
@@ -146,7 +147,7 @@ public final class FakePushHubServerClient: PushHubServerAPIClient, Sendable {
         return receipt
     }
 
-    public func status(of pushID: UUID) async throws(PushHubServerError) -> PushReceipt {
+    public func status(of pushID: UUID) async throws(OpenPushHubServerError) -> PushReceipt {
         let (handler, read, stored) = state.withLock { state in
             state.calls.append(.status(pushID))
             state.statusReads[pushID, default: 0] += 1
@@ -154,20 +155,20 @@ public final class FakePushHubServerClient: PushHubServerAPIClient, Sendable {
         }
         if let handler { return try handler(pushID, read) }
         guard let stored else {
-            throw .notFound(PushHubAPIError(statusCode: 404, code: .notFound, reason: "push not found"))
+            throw .notFound(OpenPushHubAPIError(statusCode: 404, code: .notFound, reason: "push not found"))
         }
 
         return stored.completed()
     }
 
-    public func cancel(_ pushID: UUID) async throws(PushHubServerError) -> PushReceipt {
+    public func cancel(_ pushID: UUID) async throws(OpenPushHubServerError) -> PushReceipt {
         let (handler, stored) = state.withLock { state in
             state.calls.append(.cancel(pushID))
             return (state.onCancel, state.receipts[pushID])
         }
         if let handler { return try handler(pushID) }
         guard var stored else {
-            throw .notFound(PushHubAPIError(statusCode: 404, code: .notFound, reason: "push not found"))
+            throw .notFound(OpenPushHubAPIError(statusCode: 404, code: .notFound, reason: "push not found"))
         }
 
         stored.status = .cancelled
@@ -178,14 +179,14 @@ public final class FakePushHubServerClient: PushHubServerAPIClient, Sendable {
         return cancelled
     }
 
-    public func health() async throws(PushHubServerError) -> PushHubHealth {
+    public func health() async throws(OpenPushHubServerError) -> OpenPushHubHealth {
         state.withLock { state in
             state.calls.append(.health)
             return state.health
         }
     }
 
-    public func verifyCredentials() async throws(PushHubServerError) {
+    public func verifyCredentials() async throws(OpenPushHubServerError) {
         let error = state.withLock { state in
             state.calls.append(.verifyCredentials)
             return state.credentialsError

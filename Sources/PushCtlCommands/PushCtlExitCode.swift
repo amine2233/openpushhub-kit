@@ -6,7 +6,7 @@ import PushNotificationServerKit
 public enum PushCtlExitCode: Int32, Sendable, CaseIterable {
     /// Done; with `--wait` / `--watch`: the push completed.
     case success = 0
-    /// Unexpected error (unreadable PushHub answer…).
+    /// Unexpected error (unreadable OpenPushHub answer…).
     case failure = 1
     /// The push finished `partiallyFailed`.
     case partiallyFailed = 2
@@ -26,7 +26,7 @@ public enum PushCtlExitCode: Int32, Sendable, CaseIterable {
     case invalidData = 65
     /// The environment file or the data file cannot be read (`EX_NOINPUT`).
     case noInput = 66
-    /// PushHub is unreachable or failed (`EX_UNAVAILABLE`).
+    /// OpenPushHub is unreachable or failed (`EX_UNAVAILABLE`).
     case unavailable = 69
     /// Rate limited: retry later (`EX_TEMPFAIL`).
     case rateLimited = 75
@@ -55,9 +55,9 @@ public enum PushCtlExitCode: Int32, Sendable, CaseIterable {
             case .unreadableFile: .noInput
             case let .pushFinished(receipt): forFinal(receipt.status)
             }
-        case let error as PushHubServerError:
+        case let error as OpenPushHubServerError:
             forServerError(error)
-        case let error as PushHubServerConfigurationError:
+        case let error as OpenPushHubServerConfigurationError:
             forConfigurationError(error)
         case is PushMessageValidationError:
             .invalidData
@@ -66,7 +66,7 @@ public enum PushCtlExitCode: Int32, Sendable, CaseIterable {
         }
     }
 
-    private static func forServerError(_ error: PushHubServerError) -> PushCtlExitCode {
+    private static func forServerError(_ error: OpenPushHubServerError) -> PushCtlExitCode {
         switch error {
         case let .invalidConfiguration(error): forConfigurationError(error)
         case .invalidRequest, .validation: .invalidData
@@ -80,7 +80,8 @@ public enum PushCtlExitCode: Int32, Sendable, CaseIterable {
         }
     }
 
-    private static func forConfigurationError(_ error: PushHubServerConfigurationError) -> PushCtlExitCode {
+    private static func forConfigurationError(_ error: OpenPushHubServerConfigurationError)
+        -> PushCtlExitCode {
         switch error {
         case .unreadableEnvironmentFile: .noInput
         default: .configuration

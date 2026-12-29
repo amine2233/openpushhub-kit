@@ -1,0 +1,13 @@
+// OpenPushHub configuration of the sample app, injected into Info.plist (OpenPushHubBaseURL, OpenPushHubAppID,
+// OpenPushHubClientKey) and read by `PushNotifications.configure()`.
+//
+// Put the real values in OpenPushHub.local.xcconfig (git-ignored), copied from OpenPushHub.local.xcconfig.example.
+// Only the CLIENT key (pk_...) belongs here: the server key (sk_...) stays on the backend.
+//
+// In an xcconfig, `//` starts a comment: write URLs as https:/$()/host:port.
+
+OPENPUSHHUB_BASE_URL =
+OPENPUSHHUB_APP_ID =
+OPENPUSHHUB_CLIENT_KEY =
+
+#include? "OpenPushHub.local.xcconfig"

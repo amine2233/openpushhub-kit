@@ -9,7 +9,8 @@ struct PushNotificationSampleApp: App {
     @State private var model: SampleModel
 
     init() {
-        // Once, at launch: reads PushHubBaseURL / PushHubAppID / PushHubClientKey from Info.plist (xcconfig).
+        // Once, at launch: reads OpenPushHubBaseURL / OpenPushHubAppID / OpenPushHubClientKey from Info.plist
+        // (xcconfig).
         var configurationError: String?
         do {
             try PushNotifications.configure()

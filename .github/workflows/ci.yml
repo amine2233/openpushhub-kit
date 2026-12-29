@@ -1,0 +1,50 @@
+# Manual only (Actions minutes are limited): Actions > CI > Run workflow.
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: "Also run the macOS jobs (swift test, iOS simulator builds; macOS minutes count 10x)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (swift build + test)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build --build-tests -Xswiftc -warnings-as-errors
+      - name: Test
+        run: swift test --skip-build
+
+  macos:
+    name: macOS (swift test, iOS simulator builds)
+    if: ${{ inputs.macos }}
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build the package for the iOS simulator
+        run: |
+          xcodebuild build -scheme openpushhub-kit-Package -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath .build/DerivedData -quiet
+      - name: Build the sample app for the iOS simulator
+        working-directory: Examples/PushNotificationSample
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -project PushNotificationSample.xcodeproj -scheme PushNotificationSample \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO -quiet

@@ -109,7 +109,7 @@ final class ProgressPrinter: Sendable {
 /// Waits for a push with the progress line (human mode) and returns the final receipt.
 func waitForPush(
     _ pushID: UUID,
-    client: any PushHubServerAPIClient,
+    client: any OpenPushHubServerAPIClient,
     timeout: Int,
     showsProgress: Bool,
     context: PushCtlContext

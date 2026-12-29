@@ -111,12 +111,12 @@ public enum PushPayloadValue: Sendable, Hashable, Codable {
     }
 }
 
-/// A remote notification as PushHub sends it, decoded from the APNs `userInfo`.
+/// A remote notification as OpenPushHub sends it, decoded from the APNs `userInfo`.
 ///
-/// PushHub puts the `aps` dictionary, the image URL under ``imageURLKey`` and every key of the push's
+/// OpenPushHub puts the `aps` dictionary, the image URL under ``imageURLKey`` and every key of the push's
 /// `data` object at the top level of the payload. ``data`` holds those custom keys.
 public struct PushNotificationPayload: Sendable, Hashable {
-    /// The top-level key PushHub uses for the notification image.
+    /// The top-level key OpenPushHub uses for the notification image.
     public static let imageURLKey = "image-url"
 
     /// Alert title.

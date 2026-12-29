@@ -1,6 +1,6 @@
 # ``PushNotificationKit``
 
-PushHub push notifications for iOS and macOS apps: configure once, ask for permission, attach the user,
+OpenPushHub push notifications for iOS and macOS apps: configure once, ask for permission, attach the user,
 test, and react to taps.
 
 ## Overview
@@ -10,7 +10,7 @@ test, and react to taps.
 struct MyApp: App {
     @UIApplicationDelegateAdaptor(PushNotificationsAppDelegate.self) private var appDelegate
 
-    init() { try? PushNotifications.configure() }   // Info.plist: PushHubBaseURL, PushHubAppID, PushHubClientKey
+    init() { try? PushNotifications.configure() }   // Info.plist: OpenPushHubBaseURL, OpenPushHubAppID, OpenPushHubClientKey
 
     var body: some Scene { WindowGroup { ContentView() } }
 }

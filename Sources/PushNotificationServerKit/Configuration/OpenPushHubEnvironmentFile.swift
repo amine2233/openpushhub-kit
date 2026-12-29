@@ -3,25 +3,25 @@ import Foundation
 /// Reads a dotenv-style file such as `sample-app.env`:
 ///
 /// ```text
-/// # PushHub app "sample-app"
-/// PUSHHUB_BASE_URL=https://pushhub.example.com:8445
-/// PUSHHUB_APP_ID=838AFBB7-0045-4D85-9BBA-5FF938009546
-/// export PUSHHUB_SERVER_KEY="sk_..."
+/// # OpenPushHub app "sample-app"
+/// OPENPUSHHUB_BASE_URL=https://openpushhub.example.com:8445
+/// OPENPUSHHUB_APP_ID=838AFBB7-0045-4D85-9BBA-5FF938009546
+/// export OPENPUSHHUB_SERVER_KEY="sk_..."
 /// ```
 ///
 /// Blank lines and `#` comments are skipped, `export ` is optional, values may be quoted with `'` or `"`.
 /// Nothing is expanded. The same file can be sourced by a shell (`set -a; . file.env`).
-public enum PushHubEnvironmentFile {
+public enum OpenPushHubEnvironmentFile {
     /// Parses the contents of an environment file.
     ///
     /// - Parameters:
     ///   - contents: The file contents.
     ///   - path: The file path, for error messages.
-    /// - Throws: ``PushHubServerConfigurationError/malformedEnvironmentFile(path:line:)``.
+    /// - Throws: ``OpenPushHubServerConfigurationError/malformedEnvironmentFile(path:line:)``.
     public static func parse(
         _ contents: String,
         path: String = "<environment>"
-    ) throws(PushHubServerConfigurationError) -> [String: String] {
+    ) throws(OpenPushHubServerConfigurationError) -> [String: String] {
         var values: [String: String] = [:]
         for (index, rawLine) in contents.split(separator: "\n", omittingEmptySubsequences: false)
             .enumerated() {
@@ -52,9 +52,9 @@ public enum PushHubEnvironmentFile {
     /// Reads and parses an environment file. A leading `~/` is expanded to the home directory.
     ///
     /// - Parameter path: The file path.
-    /// - Throws: ``PushHubServerConfigurationError/unreadableEnvironmentFile(path:reason:)``,
-    ///   ``PushHubServerConfigurationError/malformedEnvironmentFile(path:line:)``.
-    public static func load(path: String) throws(PushHubServerConfigurationError) -> [String: String] {
+    /// - Throws: ``OpenPushHubServerConfigurationError/unreadableEnvironmentFile(path:reason:)``,
+    ///   ``OpenPushHubServerConfigurationError/malformedEnvironmentFile(path:line:)``.
+    public static func load(path: String) throws(OpenPushHubServerConfigurationError) -> [String: String] {
         let expanded = expandingTilde(path)
         let contents: String
         do {

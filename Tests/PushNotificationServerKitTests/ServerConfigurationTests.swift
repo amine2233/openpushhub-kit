@@ -2,19 +2,19 @@ import Foundation
 import PushNotificationServerKit
 import Testing
 
-@Suite("PushHubServerConfiguration")
+@Suite("OpenPushHubServerConfiguration")
 struct ServerConfigurationTests {
     static let appID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
     static let serverKey = "sk_ServerKey0123456789abcdefghijABCDEFGHIJwxyz"
 
     @Test("valid values are accepted and the base URL is normalized")
     func valid() throws {
-        let configuration = try PushHubServerConfiguration(
-            baseURL: "https://pushhub.example.com:8445/v1/",
+        let configuration = try OpenPushHubServerConfiguration(
+            baseURL: "https://openpushhub.example.com:8445/v1/",
             appID: Self.appID,
             serverKey: "  \(Self.serverKey)\n"
         )
-        #expect(configuration.baseURL.absoluteString == "https://pushhub.example.com:8445")
+        #expect(configuration.baseURL.absoluteString == "https://openpushhub.example.com:8445")
         #expect(configuration.appID.uuidString == Self.appID)
         #expect(configuration.serverKeyHint == "sk_****wxyz")
         #expect(configuration.requestTimeout == 30)
@@ -24,34 +24,35 @@ struct ServerConfigurationTests {
         ("http://localhost:8097", true),
         ("http://127.0.0.1:8097", true),
         ("http://[::1]:8097", true),
-        ("http://pushhub.example.com", false)
+        ("http://openpushhub.example.com", false)
     ])
     func httpOnlyForLocalhost(url: String, accepted: Bool) {
-        let result = Result { () throws(PushHubServerConfigurationError) in
-            try PushHubServerConfiguration(baseURL: url, appID: Self.appID, serverKey: Self.serverKey)
+        let result = Result { () throws(OpenPushHubServerConfigurationError) in
+            try OpenPushHubServerConfiguration(baseURL: url, appID: Self.appID, serverKey: Self.serverKey)
         }
         if accepted {
             #expect((try? result.get()) != nil)
         } else {
-            #expect(throws: PushHubServerConfigurationError.insecureBaseURL(url)) { try result.get() }
+            #expect(throws: OpenPushHubServerConfigurationError.insecureBaseURL(url)) { try result.get() }
         }
     }
 
     @Test("invalid base URLs are refused", arguments: [
-        "pushhub.example.com", "ftp://pushhub.example.com", "https://user:pass@pushhub.example.com",
-        "https://pushhub.example.com/?q=1", ""
+        "openpushhub.example.com", "ftp://openpushhub.example.com",
+        "https://user:pass@openpushhub.example.com",
+        "https://openpushhub.example.com/?q=1", ""
     ])
     func invalidBaseURL(url: String) {
-        #expect(throws: PushHubServerConfigurationError.self) {
-            try PushHubServerConfiguration(baseURL: url, appID: Self.appID, serverKey: Self.serverKey)
+        #expect(throws: OpenPushHubServerConfigurationError.self) {
+            try OpenPushHubServerConfiguration(baseURL: url, appID: Self.appID, serverKey: Self.serverKey)
         }
     }
 
     @Test("the app id must be a UUID")
     func invalidAppID() {
-        #expect(throws: PushHubServerConfigurationError.invalidAppID("sample-app")) {
-            try PushHubServerConfiguration(
-                baseURL: "https://pushhub.example.com",
+        #expect(throws: OpenPushHubServerConfigurationError.invalidAppID("sample-app")) {
+            try OpenPushHubServerConfiguration(
+                baseURL: "https://openpushhub.example.com",
                 appID: "sample-app",
                 serverKey: Self.serverKey
             )
@@ -60,9 +61,9 @@ struct ServerConfigurationTests {
 
     @Test("a client key is refused with an explicit error")
     func clientKeyRefused() throws {
-        let error = #expect(throws: PushHubServerConfigurationError.clientKeyNotAllowed) {
-            try PushHubServerConfiguration(
-                baseURL: "https://pushhub.example.com",
+        let error = #expect(throws: OpenPushHubServerConfigurationError.clientKeyNotAllowed) {
+            try OpenPushHubServerConfiguration(
+                baseURL: "https://openpushhub.example.com",
                 appID: Self.appID,
                 serverKey: "pk_ClientKey0123456789abcdefghij"
             )
@@ -72,9 +73,9 @@ struct ServerConfigurationTests {
 
     @Test("malformed server keys are refused", arguments: ["sk_", "sk_with space", "secret", "sk_ab-cd"])
     func invalidServerKey(key: String) {
-        #expect(throws: PushHubServerConfigurationError.invalidServerKey) {
-            try PushHubServerConfiguration(
-                baseURL: "https://pushhub.example.com",
+        #expect(throws: OpenPushHubServerConfigurationError.invalidServerKey) {
+            try OpenPushHubServerConfiguration(
+                baseURL: "https://openpushhub.example.com",
                 appID: Self.appID,
                 serverKey: key
             )
@@ -83,8 +84,8 @@ struct ServerConfigurationTests {
 
     @Test("description, debugDescription and dump never show the key")
     func redaction() throws {
-        let configuration = try PushHubServerConfiguration(
-            baseURL: "https://pushhub.example.com",
+        let configuration = try OpenPushHubServerConfiguration(
+            baseURL: "https://openpushhub.example.com",
             appID: Self.appID,
             serverKey: Self.serverKey
         )
@@ -97,91 +98,105 @@ struct ServerConfigurationTests {
         #expect(String(reflecting: configuration).contains(Self.serverKey) == false)
     }
 
-    @Test("fromEnvironment reads the three PUSHHUB_ variables")
+    @Test("fromEnvironment reads the three OPENPUSHHUB_ variables")
     func fromEnvironment() throws {
-        let configuration = try PushHubServerConfiguration.fromEnvironment([
-            "PUSHHUB_BASE_URL": "https://pushhub.example.com",
+        let configuration = try OpenPushHubServerConfiguration.fromEnvironment([
+            "OPENPUSHHUB_BASE_URL": "https://openpushhub.example.com",
+            "OPENPUSHHUB_APP_ID": Self.appID,
+            "OPENPUSHHUB_SERVER_KEY": Self.serverKey
+        ])
+        #expect(configuration.baseURL.host == "openpushhub.example.com")
+    }
+
+    @Test("fromEnvironment falls back to the deprecated PUSHHUB_ variables, the new ones win")
+    func legacyEnvironment() throws {
+        let configuration = try OpenPushHubServerConfiguration.fromEnvironment([
+            "OPENPUSHHUB_BASE_URL": "https://openpushhub.example.com",
+            "PUSHHUB_BASE_URL": "https://legacy.example.com",
             "PUSHHUB_APP_ID": Self.appID,
+            "OPENPUSHHUB_SERVER_KEY": " ",
             "PUSHHUB_SERVER_KEY": Self.serverKey
         ])
-        #expect(configuration.baseURL.host == "pushhub.example.com")
+        #expect(configuration.baseURL.host == "openpushhub.example.com")
+        #expect(configuration.serverKeyHint == "sk_****wxyz")
+        #expect(OpenPushHubServerConfiguration.legacyVariable(for: "OPENPUSHHUB_APP_ID") == "PUSHHUB_APP_ID")
     }
 
     @Test("fromEnvironment names the first missing variable")
     func missingVariable() {
-        #expect(throws: PushHubServerConfigurationError.missingValue(name: "PUSHHUB_SERVER_KEY")) {
-            try PushHubServerConfiguration.fromEnvironment([
-                "PUSHHUB_BASE_URL": "https://pushhub.example.com",
-                "PUSHHUB_APP_ID": Self.appID,
-                "PUSHHUB_SERVER_KEY": "  "
+        #expect(throws: OpenPushHubServerConfigurationError.missingValue(name: "OPENPUSHHUB_SERVER_KEY")) {
+            try OpenPushHubServerConfiguration.fromEnvironment([
+                "OPENPUSHHUB_BASE_URL": "https://openpushhub.example.com",
+                "OPENPUSHHUB_APP_ID": Self.appID,
+                "OPENPUSHHUB_SERVER_KEY": "  "
             ])
         }
-        #expect(throws: PushHubServerConfigurationError.missingValue(name: "PUSHHUB_BASE_URL")) {
-            try PushHubServerConfiguration.fromEnvironment([:])
+        #expect(throws: OpenPushHubServerConfigurationError.missingValue(name: "OPENPUSHHUB_BASE_URL")) {
+            try OpenPushHubServerConfiguration.fromEnvironment([:])
         }
     }
 }
 
-@Suite("PushHubEnvironmentFile")
+@Suite("OpenPushHubEnvironmentFile")
 struct EnvironmentFileTests {
     @Test("comments, export, quotes and blank lines")
     func parse() throws {
-        let values = try PushHubEnvironmentFile.parse("""
-        # PushHub app "sample-app"
+        let values = try OpenPushHubEnvironmentFile.parse("""
+        # OpenPushHub app "sample-app"
 
-        PUSHHUB_BASE_URL=https://pushhub.example.com:8445
-        export PUSHHUB_APP_ID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
-        PUSHHUB_SERVER_KEY='sk_abc123'
+        OPENPUSHHUB_BASE_URL=https://openpushhub.example.com:8445
+        export OPENPUSHHUB_APP_ID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
+        OPENPUSHHUB_SERVER_KEY='sk_abc123'
         EMPTY=
         """)
         #expect(values == [
-            "PUSHHUB_BASE_URL": "https://pushhub.example.com:8445",
-            "PUSHHUB_APP_ID": "838AFBB7-0045-4D85-9BBA-5FF938009546",
-            "PUSHHUB_SERVER_KEY": "sk_abc123",
+            "OPENPUSHHUB_BASE_URL": "https://openpushhub.example.com:8445",
+            "OPENPUSHHUB_APP_ID": "838AFBB7-0045-4D85-9BBA-5FF938009546",
+            "OPENPUSHHUB_SERVER_KEY": "sk_abc123",
             "EMPTY": ""
         ])
     }
 
     @Test("a malformed line is reported by number, without its content")
     func malformed() {
-        let error = #expect(throws: PushHubServerConfigurationError.malformedEnvironmentFile(
+        let error = #expect(throws: OpenPushHubServerConfigurationError.malformedEnvironmentFile(
             path: "app.env",
             line: 2
         )) {
-            try PushHubEnvironmentFile.parse("A=1\nsk_secretwithoutname\n", path: "app.env")
+            try OpenPushHubEnvironmentFile.parse("A=1\nsk_secretwithoutname\n", path: "app.env")
         }
         #expect(error?.errorDescription?.contains("sk_secret") == false)
     }
 
     @Test("a missing file is unreadable")
     func missingFile() {
-        #expect(throws: PushHubServerConfigurationError.unreadableEnvironmentFile(
+        #expect(throws: OpenPushHubServerConfigurationError.unreadableEnvironmentFile(
             path: "/nonexistent/app.env",
             reason: "no such file"
         )) {
-            try PushHubEnvironmentFile.load(path: "/nonexistent/app.env")
+            try OpenPushHubEnvironmentFile.load(path: "/nonexistent/app.env")
         }
     }
 
     @Test("fromEnvironmentFile loads a real file")
     func load() throws {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("pushhub-\(UUID().uuidString).env")
+            .appendingPathComponent("openpushhub-\(UUID().uuidString).env")
         try """
-        PUSHHUB_BASE_URL=http://127.0.0.1:8097
-        PUSHHUB_APP_ID=838AFBB7-0045-4D85-9BBA-5FF938009546
-        PUSHHUB_SERVER_KEY=sk_abc123
+        OPENPUSHHUB_BASE_URL=http://127.0.0.1:8097
+        OPENPUSHHUB_APP_ID=838AFBB7-0045-4D85-9BBA-5FF938009546
+        OPENPUSHHUB_SERVER_KEY=sk_abc123
         """.write(to: url, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: url) }
 
-        let configuration = try PushHubServerConfiguration.fromEnvironmentFile(url.path)
+        let configuration = try OpenPushHubServerConfiguration.fromEnvironmentFile(url.path)
         #expect(configuration.baseURL.absoluteString == "http://127.0.0.1:8097")
     }
 
     @Test("~/ expands to the home directory")
     func tilde() {
-        #expect(PushHubEnvironmentFile.expandingTilde("~/x.env").hasSuffix("/x.env"))
-        #expect(!PushHubEnvironmentFile.expandingTilde("~/x.env").hasPrefix("~"))
-        #expect(PushHubEnvironmentFile.expandingTilde("/abs/x.env") == "/abs/x.env")
+        #expect(OpenPushHubEnvironmentFile.expandingTilde("~/x.env").hasSuffix("/x.env"))
+        #expect(!OpenPushHubEnvironmentFile.expandingTilde("~/x.env").hasPrefix("~"))
+        #expect(OpenPushHubEnvironmentFile.expandingTilde("/abs/x.env") == "/abs/x.env")
     }
 }

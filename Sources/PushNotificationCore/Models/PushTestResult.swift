@@ -5,7 +5,7 @@ import Foundation
 /// The endpoint is synchronous: the result already holds the provider's answer, so the app can show
 /// "Apple accepted it" (``isAccepted``) or the exact APNs error (``reason``, ``httpStatus``).
 public struct PushTestResult: Sendable, Hashable {
-    /// The PushHub push identifier (visible in the admin, Pushes).
+    /// The OpenPushHub push identifier (visible in the admin, Pushes).
     public var pushID: UUID
     /// The final status of the push.
     public var pushStatus: PushStatus
@@ -48,16 +48,16 @@ public struct PushTestResult: Sendable, Hashable {
 
 /// What ``PushNotificationService`` did with a registration-related call.
 public enum PushRegistrationOutcome: Sendable, Hashable {
-    /// PushHub stored the device; the value is its current state.
+    /// OpenPushHub stored the device; the value is its current state.
     case registered(PushDevice)
-    /// Nothing to send: PushHub already has exactly this state (no network call).
+    /// Nothing to send: OpenPushHub already has exactly this state (no network call).
     case unchanged
     /// Saved locally and sent with the next registration (no APNs token yet).
     case pending
     /// Saved locally only: the app called `unregister()`. Call `resumeRegistration()` to opt back in.
     case optedOut
 
-    /// The device PushHub returned, when a call was made.
+    /// The device OpenPushHub returned, when a call was made.
     public var device: PushDevice? {
         if case let .registered(device) = self { return device }
         return nil

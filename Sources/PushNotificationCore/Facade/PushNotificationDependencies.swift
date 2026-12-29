@@ -55,8 +55,8 @@ public protocol PushAuthorizationProviding: Sendable {
 /// Everything ``PushNotifications`` builds its ``PushNotificationService`` from. Replace any member to
 /// customise or fake it.
 public struct PushNotificationDependencies: Sendable {
-    /// The PushHub API.
-    public var client: any PushHubAPIClient
+    /// The OpenPushHub API.
+    public var client: any OpenPushHubAPIClient
     /// Where the state persists.
     public var store: any PushTokenStore
     /// APNs environment detection.
@@ -74,7 +74,7 @@ public struct PushNotificationDependencies: Sendable {
 
     /// Creates dependencies.
     public init(
-        client: any PushHubAPIClient,
+        client: any OpenPushHubAPIClient,
         store: any PushTokenStore,
         apnsEnvironment: any APNsEnvironmentProviding,
         deviceContext: any DeviceContextProviding,
@@ -104,7 +104,7 @@ public struct PushNotificationDependencies: Sendable {
         let logger: any PushNotificationLogging = SilentPushNotificationLogger()
 #endif
         return PushNotificationDependencies(
-            client: PushHubHTTPClient(configuration: configuration),
+            client: OpenPushHubHTTPClient(configuration: configuration),
             store: UserDefaultsPushTokenStore(),
             apnsEnvironment: ProvisioningProfileAPNsEnvironmentProvider(),
             deviceContext: SystemDeviceContextProvider(),

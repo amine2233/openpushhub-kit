@@ -10,8 +10,8 @@ try PushNotificationConfiguration(infoDictionary: [String: Any])
 
 Errors (`PushNotificationConfigurationError`): `missingValue(key:)`, `invalidBaseURL`, `insecureBaseURL`
 (http outside localhost/DEBUG), `invalidAppID`, `invalidClientKey`, `serverKeyNotAllowed`,
-`invalidAPNsEnvironment`. Info.plist keys: `PushHubBaseURL`, `PushHubAppID`, `PushHubClientKey`, optional
-`PushHubAPNsEnvironment`.
+`invalidAPNsEnvironment`. Info.plist keys: `OpenPushHubBaseURL`, `OpenPushHubAppID`, `OpenPushHubClientKey`, optional
+`OpenPushHubAPNsEnvironment`.
 
 ## Configure (once)
 
@@ -54,7 +54,7 @@ PushNotifications.configure(_ configuration, dependencies: PushNotificationDepen
 
 `PushNotificationError`: `notConfigured`, `invalidConfiguration`, `notRegistered`, `invalidDeviceToken`,
 `invalidUserID`, `authorizationUnavailable`, `apnsRegistrationFailed`, `rateLimited(retryAfter:)`,
-`server(PushHubAPIError)` (`statusCode`, `code`, `reason`, `fields`), `network(code:message:)`,
+`server(OpenPushHubAPIError)` (`statusCode`, `code`, `reason`, `fields`), `network(code:message:)`,
 `invalidResponse`; `isTransient`.
 
 `PushNotificationPayload`: `title`, `subtitle`, `body`, `badge`, `sound`, `category`, `threadID`, `imageURL`,
@@ -68,7 +68,7 @@ PushBackgroundFetchResult)` (`.newData` / `.noData` / `.failed`), `removeBackgro
 `backgroundHandlingTimeout`); `PushNotificationsAppDelegate` forwards
 `didReceiveRemoteNotification:fetchCompletionHandler:`.
 
-## Wire (PushHub `/v1`, client key only)
+## Wire (OpenPushHub `/v1`, client key only)
 
 | SDK call | HTTP |
 | --- | --- |
@@ -77,4 +77,4 @@ PushBackgroundFetchResult)` (`.newData` / `.noData` / `.failed`), `removeBackgro
 | unregister | `DELETE /v1/devices/{token}` |
 | test | `POST /v1/devices/{token}/test` `{title?, body?, background?, data?}` → `{push, delivery}`; 429 + `Retry-After`; 422 for background + title/body |
 
-Headers: `X-PushHub-Client-Key: pk_…`, `X-PushHub-App-Id: <uuid>`.
+Headers: `X-OpenPushHub-Client-Key: pk_…`, `X-OpenPushHub-App-Id: <uuid>`.

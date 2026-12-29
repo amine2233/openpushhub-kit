@@ -1,12 +1,12 @@
 ---
-name: push-notification-kit
-description: Integrate PushHub push notifications end to end with the push-notification-kit package. App side (iOS / macOS SwiftUI, PushNotificationKit, PushNotifications.shared singleton) - xcconfig configuration (base URL, app id, client key pk_), permission, APNs token forwarding, identify / logout / unregister policy, sendTestNotification, taps, silent background pushes (onBackgroundNotification), typed Codable payloads (payload.decode), image Notification Service Extension. Backend side (any Swift server, Vapor, Linux) - PushNotificationServerKit (PushHubServerClient with the server key sk_, send / sendToAll / sendSilent / status / waitUntilFinished / cancel) and the pushctl CLI. Testing with PushNotificationKitTesting fakes. Use for anything about push notifications, APNs tokens, PushHub, device registration, sending pushes from a backend or a script, or notification taps.
+name: openpushhub-kit
+description: Integrate OpenPushHub push notifications end to end with the openpushhub-kit package. App side (iOS / macOS SwiftUI, PushNotificationKit, PushNotifications.shared singleton) - xcconfig configuration (base URL, app id, client key pk_), permission, APNs token forwarding, identify / logout / unregister policy, sendTestNotification, taps, silent background pushes (onBackgroundNotification), typed Codable payloads (payload.decode), image Notification Service Extension. Backend side (any Swift server, Vapor, Linux) - PushNotificationServerKit (OpenPushHubServerClient with the server key sk_, send / sendToAll / sendSilent / status / waitUntilFinished / cancel) and the pushctl CLI. Testing with PushNotificationKitTesting fakes. Use for anything about push notifications, APNs tokens, OpenPushHub, device registration, sending pushes from a backend or a script, or notification taps.
 ---
 
 # PushNotificationKit
 
-PushHub SDKs for both sides. **App**: one singleton, `PushNotifications.shared`, configured once (product
-`PushNotificationKit`). **Backend**: `PushHubServerClient` (product `PushNotificationServerKit`, Linux,
+OpenPushHub SDKs for both sides. **App**: one singleton, `PushNotifications.shared`, configured once (product
+`PushNotificationKit`). **Backend**: `OpenPushHubServerClient` (product `PushNotificationServerKit`, Linux,
 no third-party dependency) or the `pushctl` CLI. Both share the types of `PushNotificationShared`
 (`PushMessage`, `PushTarget`, `PushNotificationPayload`, `PushPayloadValue`). Read `references/api.md`
 (app), `references/server.md` (backend, CLI) and `references/testing.md` (tests).
@@ -24,31 +24,31 @@ no third-party dependency) or the `pushctl` CLI. Both share the types of `PushNo
 - Do not call `register(deviceToken:)` yourself when using `PushNotificationsAppDelegate`: it forwards the
   token. Calling it at every launch is fine anyway (deduplicated for 24 h).
 - **Backend**: the server key comes from the environment / a secret store
-  (`PushHubServerConfiguration.fromEnvironment()`: `PUSHHUB_BASE_URL`, `PUSHHUB_APP_ID`,
-  `PUSHHUB_SERVER_KEY`). It is never logged (`sk_****abcd`); a `pk_` key is refused. With `pushctl` it is
+  (`OpenPushHubServerConfiguration.fromEnvironment()`: `OPENPUSHHUB_BASE_URL`, `OPENPUSHHUB_APP_ID`,
+  `OPENPUSHHUB_SERVER_KEY`). It is never logged (`sk_****abcd`); a `pk_` key is refused. With `pushctl` it is
   never a flag value (env, `--env-file`, or `--server-key-stdin`).
 - **Typed payloads**: put the `Codable` push types in a module both the app and the backend depend on;
   backend `send(_:toUsers:data:)`, app `payload.decode(T.self)`. Keys `aps` / `image-url` are reserved,
   4 KB max.
-- **A send is not retried after a timeout / 5xx** (PushHub does not deduplicate `Idempotency-Key` yet): do
+- **A send is not retried after a timeout / 5xx** (OpenPushHub does not deduplicate `Idempotency-Key` yet): do
   not wrap `send` in your own blind retry loop; check `status(of:)` first.
 - **Silent pushes** are best effort (throttled ~2-3/h, none after force-quit, need Background Modes ▸ Remote
   notifications). Set `onBackgroundNotification` in `App.init`; never use them for what the user must see.
 
 ## Integration steps
 
-1. PushHub admin: create the app with the bundle id; note app id + client key.
+1. OpenPushHub admin: create the app with the bundle id; note app id + client key.
 2. Target capabilities: Push Notifications (`aps-environment` development for Debug, production for
    Release), Background Modes ▸ Remote notifications.
 3. xcconfig (`//` starts a comment: write `https:/$()/host`):
    ```text
-   PUSHHUB_BASE_URL = https:/$()/pushhub.example.com:8445
-   PUSHHUB_APP_ID = <uuid>
-   PUSHHUB_CLIENT_KEY = pk_...
-   #include? "PushHub.local.xcconfig"   // git-ignored real values
+   OPENPUSHHUB_BASE_URL = https:/$()/openpushhub.example.com:8445
+   OPENPUSHHUB_APP_ID = <uuid>
+   OPENPUSHHUB_CLIENT_KEY = pk_...
+   #include? "OpenPushHub.local.xcconfig"   // git-ignored real values
    ```
-   Info.plist: `PushHubBaseURL = $(PUSHHUB_BASE_URL)`, `PushHubAppID = $(PUSHHUB_APP_ID)`,
-   `PushHubClientKey = $(PUSHHUB_CLIENT_KEY)`.
+   Info.plist: `OpenPushHubBaseURL = $(OPENPUSHHUB_BASE_URL)`, `OpenPushHubAppID = $(OPENPUSHHUB_APP_ID)`,
+   `OpenPushHubClientKey = $(OPENPUSHHUB_CLIENT_KEY)`.
 4. App:
    ```swift
    import PushNotificationKit
@@ -79,14 +79,14 @@ no third-party dependency) or the `pushctl` CLI. Both share the types of `PushNo
 
 ```swift
 import PushNotificationServerKit
-let pushHub = try PushHubServerClient(configuration: .fromEnvironment())
-try await pushHub.send(.alert(title: "New message", body: text), toUsers: [recipientID], data: ChatMessagePush(...))
+let openPushHub = try OpenPushHubServerClient(configuration: .fromEnvironment())
+try await openPushHub.send(.alert(title: "New message", body: text), toUsers: [recipientID], data: ChatMessagePush(...))
 ```
 
-Vapor: store it in `app.storage` typed as `any PushHubServerAPIClient` (`app.pushHub`, `req.pushHub`), so tests
-inject `FakePushHubServerClient`. Scripts / ops: `pushctl send --env-file app.env --user u-1 --title Hi --wait`
+Vapor: store it in `app.storage` typed as `any OpenPushHubServerAPIClient` (`app.openPushHub`, `req.openPushHub`), so tests
+inject `FakeOpenPushHubServerClient`. Scripts / ops: `pushctl send --env-file app.env --user u-1 --title Hi --wait`
 (exit 0 completed, 3 failed, 77 bad key…). Other languages: plain HTTP `POST /v1/pushes` with
-`Authorization: Bearer sk_…`, or a client generated from PushHub's `openapi.json`.
+`Authorization: Bearer sk_…`, or a client generated from OpenPushHub's `openapi.json`.
 
 ## Clean architecture / Redux
 
@@ -101,6 +101,6 @@ singleton, so feature tests use a stub. In ReduxKit, call the singleton from a m
 | --- | --- |
 | none, `isAccepted` | APNs accepted it (display still depends on the user's settings / Focus) |
 | `BadDeviceToken` | sandbox token sent to production or the reverse (check `apnsEnvironment`), or a fake token |
-| `DeviceTokenNotForTopic` | PushHub app's iOS bundle id ≠ the app's bundle id |
-| `TopicDisallowed` / `InvalidProviderToken` | PushHub's APNs key / team id problem (admin side) |
+| `DeviceTokenNotForTopic` | OpenPushHub app's iOS bundle id ≠ the app's bundle id |
+| `TopicDisallowed` / `InvalidProviderToken` | OpenPushHub's APNs key / team id problem (admin side) |
 | push error `no active device` | the device was unregistered or became invalid: register again |

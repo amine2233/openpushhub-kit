@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 @testable import PushNotificationServerKit
 
-@Suite("PushHubServerClient requests")
+@Suite("OpenPushHubServerClient requests")
 struct ServerClientRequestTests {
     @Test("send: POST /v1/pushes with the server key, the app id, an idempotency key and the body")
     func send() async throws {
@@ -21,12 +21,12 @@ struct ServerClientRequestTests {
 
         let request = try #require(transport.requests.first)
         #expect(request.httpMethod == "POST")
-        #expect(request.url?.absoluteString == "https://pushhub.example.com:8445/v1/pushes")
+        #expect(request.url?.absoluteString == "https://openpushhub.example.com:8445/v1/pushes")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(ServerFixtures.serverKey)")
-        #expect(request.value(forHTTPHeaderField: "X-PushHub-App-Id") == ServerFixtures.appID)
+        #expect(request.value(forHTTPHeaderField: "X-OpenPushHub-App-Id") == ServerFixtures.appID)
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
         #expect(UUID(uuidString: request.value(forHTTPHeaderField: "Idempotency-Key") ?? "") != nil)
-        #expect(request.value(forHTTPHeaderField: "X-PushHub-Client-Key") == nil)
+        #expect(request.value(forHTTPHeaderField: "X-OpenPushHub-Client-Key") == nil)
 
         let body = try #require(request.bodyJSON)
         #expect(body["target"] as? NSDictionary == ["type": "users", "userIds": ["u-123"]])
@@ -110,7 +110,7 @@ struct ServerClientRequestTests {
         let health = try await client.health()
         try await client.verifyCredentials()
 
-        #expect(health == PushHubHealth(status: "ok", version: "0.1.0"))
+        #expect(health == OpenPushHubHealth(status: "ok", version: "0.1.0"))
         #expect(transport.requests[0].url?.path == "/health")
         #expect(transport.requests[0].value(forHTTPHeaderField: "Authorization") == nil)
         #expect(transport.requests[1].url?.path == "/v1/pushes/00000000-0000-0000-0000-000000000000")
@@ -120,22 +120,22 @@ struct ServerClientRequestTests {
     func localValidation() async {
         let transport = ScriptedTransport([])
         let client = ServerFixtures.client(transport)
-        await #expect(throws: PushHubServerError.invalidRequest(.missingText)) {
+        await #expect(throws: OpenPushHubServerError.invalidRequest(.missingText)) {
             try await client.send(.alert(), to: .all)
         }
-        await #expect(throws: PushHubServerError.invalidRequest(.emptyTarget)) {
+        await #expect(throws: OpenPushHubServerError.invalidRequest(.emptyTarget)) {
             try await client.send(.alert(title: "x"), toUsers: [])
         }
-        await #expect(throws: PushHubServerError.invalidRequest(.dataNotAnObject)) {
+        await #expect(throws: OpenPushHubServerError.invalidRequest(.dataNotAnObject)) {
             try await client.send(.alert(title: "x"), to: .all, data: [1, 2])
         }
         #expect(transport.requests.isEmpty)
     }
 }
 
-@Suite("PushHubServerClient errors")
+@Suite("OpenPushHubServerClient errors")
 struct ServerClientErrorTests {
-    func failure(_ answer: ScriptedTransport.Answer) async -> PushHubServerError? {
+    func failure(_ answer: ScriptedTransport.Answer) async -> OpenPushHubServerError? {
         let client = ServerFixtures.client(ScriptedTransport([answer]), retryPolicy: .none)
         do {
             _ = try await client.status(of: UUID())
@@ -216,7 +216,7 @@ struct ServerClientErrorTests {
     }
 }
 
-@Suite("PushHubServerClient retries")
+@Suite("OpenPushHubServerClient retries")
 struct ServerClientRetryTests {
     let pushID = UUID(uuidString: ServerFixtures.pushID)!
 
@@ -234,7 +234,7 @@ struct ServerClientRetryTests {
         #expect(sleeper.recorded == [.milliseconds(500), .seconds(1)])
     }
 
-    @Test("POST is NOT retried after a 5xx or a timeout: PushHub may have stored the push")
+    @Test("POST is NOT retried after a 5xx or a timeout: OpenPushHub may have stored the push")
     func postNotRetriedWhenAmbiguous() async {
         for answer in [
             ServerFixtures.error(503, code: "unavailable", reason: "busy"),
@@ -244,7 +244,7 @@ struct ServerClientRetryTests {
                 answer,
                 ServerFixtures.json(202, ServerFixtures.push(status: "queued"))
             ])
-            await #expect(throws: PushHubServerError.self) {
+            await #expect(throws: OpenPushHubServerError.self) {
                 try await ServerFixtures.client(transport).sendToAll(.alert(title: "x"))
             }
             #expect(transport.requests.count == 1)
@@ -271,7 +271,7 @@ struct ServerClientRetryTests {
         let transport = ScriptedTransport([
             ServerFixtures.error(429, code: "rate_limited", reason: "slow", headers: ["Retry-After": "120"])
         ])
-        await #expect(throws: PushHubServerError.rateLimited(retryAfter: .seconds(120))) {
+        await #expect(throws: OpenPushHubServerError.rateLimited(retryAfter: .seconds(120))) {
             try await ServerFixtures.client(transport).status(of: pushID)
         }
         #expect(transport.requests.count == 1)
@@ -284,8 +284,8 @@ struct ServerClientRetryTests {
             .failure(HTTPTransportError(URLError(.cancelled)))
         ])
         let client = ServerFixtures.client(transport)
-        await #expect(throws: PushHubServerError.self) { try await client.status(of: pushID) }
-        await #expect(throws: PushHubServerError.self) { try await client.status(of: pushID) }
+        await #expect(throws: OpenPushHubServerError.self) { try await client.status(of: pushID) }
+        await #expect(throws: OpenPushHubServerError.self) { try await client.status(of: pushID) }
         #expect(transport.requests.count == 2)
     }
 }
@@ -326,7 +326,7 @@ struct WaitTests {
             count: 200
         )
         let client = ServerFixtures.client(ScriptedTransport(answers))
-        let error = await #expect(throws: PushHubServerError.self) {
+        let error = await #expect(throws: OpenPushHubServerError.self) {
             try await client.waitUntilFinished(
                 pushID,
                 timeout: .milliseconds(30),

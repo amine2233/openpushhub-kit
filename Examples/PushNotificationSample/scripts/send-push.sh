@@ -6,7 +6,7 @@
 #   send-push.sh [ENV_FILE] (--user ID... | --device ID... | --all) [--title T] [--body B]
 #                [--data '{"k":"v"}'] [--image-url URL] [--background] [--timeout SECONDS] [any pushctl send option]
 #
-# ENV_FILE (or $PUSHHUB_ENV_FILE) defines PUSHHUB_BASE_URL, PUSHHUB_APP_ID and PUSHHUB_SERVER_KEY.
+# ENV_FILE (or $OPENPUSHHUB_ENV_FILE) defines OPENPUSHHUB_BASE_URL, OPENPUSHHUB_APP_ID and OPENPUSHHUB_SERVER_KEY.
 # Keep it outside the repository, chmod 600. The server key never belongs in an app.
 #
 # Uses `pushctl` from the PATH when installed (mint / swift build -c release), else `swift run` in this package.

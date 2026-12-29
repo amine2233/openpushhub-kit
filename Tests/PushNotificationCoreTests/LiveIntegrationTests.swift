@@ -3,20 +3,25 @@ import PushNotificationKitTesting
 import Testing
 @testable import PushNotificationCore
 
-/// Runs against a real PushHub when these variables are set (never commit their values):
+/// Runs against a real OpenPushHub when these variables are set (never commit their values):
 ///
-/// - `PUSHHUB_TEST_BASE_URL`: the public API, e.g. `https://pushhub.example.ts.net:8445`
-/// - `PUSHHUB_TEST_APP_ID`: a throwaway PushHub app
-/// - `PUSHHUB_TEST_CLIENT_KEY`: its client key (`pk_…`)
+/// - `OPENPUSHHUB_TEST_BASE_URL`: the public API, e.g. `https://openpushhub.example.ts.net:8445`
+/// - `OPENPUSHHUB_TEST_APP_ID`: a throwaway OpenPushHub app
+/// - `OPENPUSHHUB_TEST_CLIENT_KEY`: its client key (`pk_…`)
 ///
 /// It registers a fake 64-hex token, so APNs answers `BadDeviceToken`: that proves the whole path
-/// (SDK → PushHub → APNs → delivery outcome) without a real device. `PUSHHUB_TEST_TOKEN_FILE`, when set,
+/// (SDK → OpenPushHub → APNs → delivery outcome) without a real device. `OPENPUSHHUB_TEST_TOKEN_FILE`, when
+/// set,
 /// receives the fake token so a script can inspect / clean the device afterwards.
-@Suite("Live PushHub", .serialized, .enabled(if: LiveEnvironment.current != nil, "set PUSHHUB_TEST_* to run"))
+@Suite(
+    "Live OpenPushHub",
+    .serialized,
+    .enabled(if: LiveEnvironment.current != nil, "set OPENPUSHHUB_TEST_* to run")
+)
 struct LiveIntegrationTests {
     @Test(
         "register → identify → test push (BadDeviceToken) → logout → unregister",
-        .enabled(if: ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"] == nil)
+        .enabled(if: ProcessInfo.processInfo.environment["OPENPUSHHUB_TEST_REGISTER_ONLY_USER"] == nil)
     )
     func liveFlow() async throws {
         let environment = try #require(LiveEnvironment.current)
@@ -26,7 +31,7 @@ struct LiveIntegrationTests {
         let logger = RecordingPushLogger()
         let service = PushNotificationService(
             configuration: configuration,
-            client: PushHubHTTPClient(configuration: configuration),
+            client: OpenPushHubHTTPClient(configuration: configuration),
             store: InMemoryPushTokenStore(),
             environmentProvider: FixedAPNsEnvironmentProvider(.sandbox),
             contextProvider: FixedDeviceContextProvider(DeviceContext(
@@ -36,7 +41,7 @@ struct LiveIntegrationTests {
             logger: logger
         )
         let token = Data((0 ..< 32).map { _ in UInt8.random(in: 0 ... 255) })
-        if let file = ProcessInfo.processInfo.environment["PUSHHUB_TEST_TOKEN_FILE"] {
+        if let file = ProcessInfo.processInfo.environment["OPENPUSHHUB_TEST_TOKEN_FILE"] {
             try token.pushTokenHex.write(toFile: file, atomically: true, encoding: .utf8)
         }
 
@@ -67,7 +72,7 @@ struct LiveIntegrationTests {
 
         await #expect(throws: PushNotificationError.self) { try await service.sendTestNotification() }
 
-        if ProcessInfo.processInfo.environment["PUSHHUB_TEST_KEEP_USER"] == nil {
+        if ProcessInfo.processInfo.environment["OPENPUSHHUB_TEST_KEEP_USER"] == nil {
             // The test push made the device invalid: logout falls back to a fresh registration (409 → POST).
             let loggedOut = try await service.logout()
             #expect(loggedOut.device?.userId == nil)
@@ -77,18 +82,19 @@ struct LiveIntegrationTests {
             .allSatisfy { !$0.contains(environment.clientKey) && !$0.contains(token.pushTokenHex) })
     }
 
-    /// A silent self-test (`background: true`): PushHub sends a background push (no alert) and returns APNs'
+    /// A silent self-test (`background: true`): OpenPushHub sends a background push (no alert) and returns
+    /// APNs'
     /// answer, `BadDeviceToken` for the fake token. A background test with a title is refused (422).
     @Test(
         "silent test push (background) → BadDeviceToken; with a title → 422",
-        .enabled(if: ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"] == nil)
+        .enabled(if: ProcessInfo.processInfo.environment["OPENPUSHHUB_TEST_REGISTER_ONLY_USER"] == nil)
     )
     func liveSilentTest() async throws {
         let environment = try #require(LiveEnvironment.current)
         let configuration = try PushNotificationConfiguration(
             baseURL: environment.baseURL, appID: environment.appID, clientKey: environment.clientKey
         )
-        let client = PushHubHTTPClient(configuration: configuration)
+        let client = OpenPushHubHTTPClient(configuration: configuration)
         let service = PushNotificationService(
             configuration: configuration,
             client: client,
@@ -123,21 +129,22 @@ struct LiveIntegrationTests {
         try? await service.unregister()
     }
 
-    /// Leaves an active fake device attached to `PUSHHUB_TEST_REGISTER_ONLY_USER`, so a backend script can
+    /// Leaves an active fake device attached to `OPENPUSHHUB_TEST_REGISTER_ONLY_USER`, so a backend script
+    /// can
     /// send to that user (`send-push.sh --user`) and see APNs' `BadDeviceToken`. Clean the device afterwards.
     @Test(
         "register + identify only (for the server-side send test)",
-        .enabled(if: ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"] != nil)
+        .enabled(if: ProcessInfo.processInfo.environment["OPENPUSHHUB_TEST_REGISTER_ONLY_USER"] != nil)
     )
     func registerOnly() async throws {
         let environment = try #require(LiveEnvironment.current)
-        let user = try #require(ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"])
+        let user = try #require(ProcessInfo.processInfo.environment["OPENPUSHHUB_TEST_REGISTER_ONLY_USER"])
         let configuration = try PushNotificationConfiguration(
             baseURL: environment.baseURL, appID: environment.appID, clientKey: environment.clientKey
         )
         let service = PushNotificationService(
             configuration: configuration,
-            client: PushHubHTTPClient(configuration: configuration),
+            client: OpenPushHubHTTPClient(configuration: configuration),
             store: InMemoryPushTokenStore(),
             environmentProvider: FixedAPNsEnvironmentProvider(.sandbox),
             contextProvider: FixedDeviceContextProvider(DeviceContext(
@@ -146,7 +153,7 @@ struct LiveIntegrationTests {
             ))
         )
         let token = Data((0 ..< 32).map { _ in UInt8.random(in: 0 ... 255) })
-        if let file = ProcessInfo.processInfo.environment["PUSHHUB_TEST_TOKEN_FILE"] {
+        if let file = ProcessInfo.processInfo.environment["OPENPUSHHUB_TEST_TOKEN_FILE"] {
             try token.pushTokenHex.write(toFile: file, atomically: true, encoding: .utf8)
         }
         try await service.register(deviceToken: token)
@@ -163,9 +170,9 @@ struct LiveEnvironment {
 
     static var current: LiveEnvironment? {
         let environment = ProcessInfo.processInfo.environment
-        guard let url = environment["PUSHHUB_TEST_BASE_URL"].flatMap(URL.init(string:)),
-              let appID = environment["PUSHHUB_TEST_APP_ID"],
-              let key = environment["PUSHHUB_TEST_CLIENT_KEY"]
+        guard let url = environment["OPENPUSHHUB_TEST_BASE_URL"].flatMap(URL.init(string:)),
+              let appID = environment["OPENPUSHHUB_TEST_APP_ID"],
+              let key = environment["OPENPUSHHUB_TEST_CLIENT_KEY"]
         else { return nil }
 
         return LiveEnvironment(baseURL: url, appID: appID, clientKey: key)

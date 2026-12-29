@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>PushHubBaseURL</key>
-	<string>$(PUSHHUB_BASE_URL)</string>
-	<key>PushHubAppID</key>
-	<string>$(PUSHHUB_APP_ID)</string>
-	<key>PushHubClientKey</key>
-	<string>$(PUSHHUB_CLIENT_KEY)</string>
+	<key>OpenPushHubBaseURL</key>
+	<string>$(OPENPUSHHUB_BASE_URL)</string>
+	<key>OpenPushHubAppID</key>
+	<string>$(OPENPUSHHUB_APP_ID)</string>
+	<key>OpenPushHubClientKey</key>
+	<string>$(OPENPUSHHUB_CLIENT_KEY)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

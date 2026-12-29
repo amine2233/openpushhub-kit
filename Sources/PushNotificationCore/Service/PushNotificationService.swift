@@ -1,6 +1,6 @@
 import Foundation
 
-/// Keeps this installation's PushHub device in sync: token, user, opt-out.
+/// Keeps this installation's OpenPushHub device in sync: token, user, opt-out.
 ///
 /// ## Policy
 ///
@@ -11,7 +11,8 @@ import Foundation
 ///   yet, the user is saved and sent with the next registration (``PushRegistrationOutcome/pending``).
 /// - ``logout()`` detaches the user (`userId: null`). The device **keeps receiving app-wide pushes**; call
 ///   ``unregister()`` for "no pushes at all".
-/// - When PATCH answers `not_found` (token unknown to PushHub) or `conflict` (device no longer active), the
+/// - When PATCH answers `not_found` (token unknown to OpenPushHub) or `conflict` (device no longer active),
+/// the
 ///   service falls back to a full registration carrying the user.
 /// - ``unregister()`` deletes the device and opts out: later tokens are remembered but not sent until
 ///   ``resumeRegistration()``.
@@ -19,7 +20,7 @@ import Foundation
 /// - Operations run one at a time, in call order. Transient failures are retried per ``RetryPolicy``.
 public actor PushNotificationService {
     private let configuration: PushNotificationConfiguration
-    private let client: any PushHubAPIClient
+    private let client: any OpenPushHubAPIClient
     private let store: any PushTokenStore
     private let environmentProvider: any APNsEnvironmentProviding
     private let contextProvider: any DeviceContextProviding
@@ -36,8 +37,8 @@ public actor PushNotificationService {
     /// Creates a service.
     ///
     /// - Parameters:
-    ///   - configuration: PushHub URL, app id, client key.
-    ///   - client: The PushHub API.
+    ///   - configuration: OpenPushHub URL, app id, client key.
+    ///   - client: The OpenPushHub API.
     ///   - store: Where the state persists.
     ///   - environmentProvider: The APNs environment, unless the configuration forces one.
     ///   - contextProvider: Locale, versions, model.
@@ -48,7 +49,7 @@ public actor PushNotificationService {
     ///   - now: The clock.
     public init(
         configuration: PushNotificationConfiguration,
-        client: any PushHubAPIClient,
+        client: any OpenPushHubAPIClient,
         store: any PushTokenStore,
         environmentProvider: any APNsEnvironmentProviding,
         contextProvider: any DeviceContextProviding,
@@ -70,7 +71,7 @@ public actor PushNotificationService {
         self.now = now
         var loaded = store.loadState()
         if loaded.scope != Self.scope(of: configuration) {
-            // Another PushHub app or instance: what it registered means nothing here.
+            // Another OpenPushHub app or instance: what it registered means nothing here.
             loaded.registration = nil
             loaded.registeredAt = nil
             loaded.scope = nil
@@ -88,7 +89,7 @@ public actor PushNotificationService {
         state.userId
     }
 
-    /// The token PushHub knows, `nil` when not registered.
+    /// The token OpenPushHub knows, `nil` when not registered.
     public var registeredToken: String? {
         state.registration?.token
     }
@@ -150,7 +151,7 @@ public actor PushNotificationService {
         }
     }
 
-    /// Deletes the device from PushHub (no pushes at all) and opts out until ``resumeRegistration()``.
+    /// Deletes the device from OpenPushHub (no pushes at all) and opts out until ``resumeRegistration()``.
     public func unregister() async throws(PushNotificationError) {
         try await serialized { service throws(PushNotificationError) in
             if let token = service.state.registration?.token {
@@ -279,7 +280,7 @@ public actor PushNotificationService {
     }
 
     private func withRetry<T: Sendable>(
-        _ operation: (any PushHubAPIClient) async throws(PushNotificationError) -> T
+        _ operation: (any OpenPushHubAPIClient) async throws(PushNotificationError) -> T
     ) async throws(PushNotificationError) -> T {
         var attempt = 1
         while true {

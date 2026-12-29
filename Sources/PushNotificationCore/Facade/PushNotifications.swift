@@ -5,7 +5,7 @@ import Synchronization
 public enum PushRegistrationEvent: Sendable, Hashable {
     /// A device token was handled.
     case outcome(PushRegistrationOutcome)
-    /// Registering failed (APNs or PushHub).
+    /// Registering failed (APNs or OpenPushHub).
     case failure(PushNotificationError)
 }
 
@@ -54,7 +54,7 @@ public final class PushNotifications: Sendable {
     /// PushNotificationKit adds `configure(_:)` and `configure()` with the platform defaults.
     ///
     /// - Parameters:
-    ///   - configuration: PushHub URL, app id, client key.
+    ///   - configuration: OpenPushHub URL, app id, client key.
     ///   - dependencies: The implementations to use.
     /// - Returns: `false` when the instance was already configured (the call is ignored).
     @discardableResult

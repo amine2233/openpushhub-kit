@@ -53,8 +53,8 @@ enum ServerFixtures {
     static let serverKey = "sk_ServerKey0123456789abcdefghijABCDEFGHIJwxyz"
     static let pushID = "1B4E28BA-2FA1-11D2-883F-0016D3CCA427"
 
-    static let configuration = try! PushHubServerConfiguration(
-        baseURL: "https://pushhub.example.com:8445",
+    static let configuration = try! OpenPushHubServerConfiguration(
+        baseURL: "https://openpushhub.example.com:8445",
         appID: appID,
         serverKey: serverKey
     )
@@ -62,9 +62,9 @@ enum ServerFixtures {
     static func client(
         _ transport: ScriptedTransport,
         sleeper: RecordingSleeper = RecordingSleeper(),
-        retryPolicy: PushHubServerRetryPolicy = .default
-    ) -> PushHubServerClient {
-        PushHubServerClient(
+        retryPolicy: OpenPushHubServerRetryPolicy = .default
+    ) -> OpenPushHubServerClient {
+        OpenPushHubServerClient(
             configuration: configuration,
             transport: transport,
             retryPolicy: retryPolicy,

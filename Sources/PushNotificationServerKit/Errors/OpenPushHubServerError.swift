@@ -1,33 +1,34 @@
 import Foundation
 
-/// Every error ``PushHubServerClient`` throws.
-public enum PushHubServerError: Error, Sendable, Hashable, LocalizedError {
+/// Every error ``OpenPushHubServerClient`` throws.
+public enum OpenPushHubServerError: Error, Sendable, Hashable, LocalizedError {
     /// The configuration is invalid.
-    case invalidConfiguration(PushHubServerConfigurationError)
+    case invalidConfiguration(OpenPushHubServerConfigurationError)
     /// The message or the target would be refused: nothing was sent.
     case invalidRequest(PushMessageValidationError)
     /// 401 / 403: missing, unknown or rotated server key.
-    case unauthorized(PushHubAPIError)
-    /// 400 / 413 / 415 / 422: PushHub refused the request; ``PushHubAPIError/fields`` tells why.
-    case validation(PushHubAPIError)
+    case unauthorized(OpenPushHubAPIError)
+    /// 400 / 413 / 415 / 422: OpenPushHub refused the request; ``OpenPushHubAPIError/fields`` tells why.
+    case validation(OpenPushHubAPIError)
     /// 404: no such push for this app (pushes of other apps are invisible).
-    case notFound(PushHubAPIError)
+    case notFound(OpenPushHubAPIError)
     /// 409: for example cancelling a push that already finished.
-    case conflict(PushHubAPIError)
+    case conflict(OpenPushHubAPIError)
     /// 429: too many requests; retry after the delay.
     case rateLimited(retryAfter: Duration?)
     /// 5xx or any other unexpected status.
-    case server(PushHubAPIError)
+    case server(OpenPushHubAPIError)
     /// No response: offline, DNS, TLS, timeout, cancellation.
     case transport(HTTPTransportError)
-    /// PushHub answered something this SDK could not read.
+    /// OpenPushHub answered something this SDK could not read.
     case invalidResponse(String)
-    /// ``PushHubServerAPIClient/waitUntilFinished(_:timeout:pollInterval:onProgress:)`` gave up; the value
+    /// ``OpenPushHubServerAPIClient/waitUntilFinished(_:timeout:pollInterval:onProgress:)`` gave up; the
+    /// value
     /// is the last status read. The push goes on.
     case timedOut(PushReceipt)
 
-    /// The PushHub error envelope, when PushHub answered one.
-    public var apiError: PushHubAPIError? {
+    /// The OpenPushHub error envelope, when OpenPushHub answered one.
+    public var apiError: OpenPushHubAPIError? {
         switch self {
         case let .unauthorized(error), let .validation(error), let .notFound(error), let .conflict(error),
              let .server(error):
@@ -60,9 +61,9 @@ public enum PushHubServerError: Error, Sendable, Hashable, LocalizedError {
         case let .invalidRequest(error):
             error.errorDescription
         case let .unauthorized(error):
-            "PushHub refused the server key (\(error.statusCode)): \(error.reason)"
+            "OpenPushHub refused the server key (\(error.statusCode)): \(error.reason)"
         case let .validation(error):
-            "PushHub refused the push (\(error.statusCode) \(error.code)): \(error.reason)" + Self
+            "OpenPushHub refused the push (\(error.statusCode) \(error.code)): \(error.reason)" + Self
                 .format(error.fields)
         case let .notFound(error):
             "Not found: \(error.reason)"
@@ -75,11 +76,11 @@ public enum PushHubServerError: Error, Sendable, Hashable, LocalizedError {
                 "Too many requests: retry later."
             }
         case let .server(error):
-            "PushHub failed (\(error.statusCode) \(error.code)): \(error.reason)"
+            "OpenPushHub failed (\(error.statusCode) \(error.code)): \(error.reason)"
         case let .transport(error):
-            "PushHub is unreachable: \(error.message)"
+            "OpenPushHub is unreachable: \(error.message)"
         case let .invalidResponse(message):
-            "Unexpected PushHub response: \(message)"
+            "Unexpected OpenPushHub response: \(message)"
         case let .timedOut(receipt):
             "Push \(receipt.id.uuidString) is still \(receipt.status.rawValue) "
                 + "(\(receipt.progress.pending) pending): stopped waiting."
@@ -87,8 +88,8 @@ public enum PushHubServerError: Error, Sendable, Hashable, LocalizedError {
     }
 
     /// Maps a non-2xx response.
-    static func from(_ response: HTTPResponse) -> PushHubServerError {
-        let apiError = PushHubWire.apiError(from: response)
+    static func from(_ response: HTTPResponse) -> OpenPushHubServerError {
+        let apiError = OpenPushHubWire.apiError(from: response)
         if response.statusCode == 429 || apiError.code == .rateLimited {
             return .rateLimited(retryAfter: apiError.retryAfter)
         }

@@ -2,8 +2,8 @@ import Foundation
 
 /// Wire helpers shared by the device client (PushNotificationCore) and the server client
 /// (PushNotificationServerKit). Package-internal: not part of the public API.
-package enum PushHubWire {
-    /// Request bodies: sorted keys, `/` not escaped (the bytes PushHub measures).
+package enum OpenPushHubWire {
+    /// Request bodies: sorted keys, `/` not escaped (the bytes OpenPushHub measures).
     package static func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -33,11 +33,11 @@ package enum PushHubWire {
         return try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
     }
 
-    /// The PushHub error envelope of a non-2xx response, or a synthetic error when the body is not one.
-    package static func apiError(from response: HTTPResponse) -> PushHubAPIError {
+    /// The OpenPushHub error envelope of a non-2xx response, or a synthetic error when the body is not one.
+    package static func apiError(from response: HTTPResponse) -> OpenPushHubAPIError {
         let retryAfter = RetryAfter.parse(response.headers["retry-after"])
         guard let envelope = try? makeDecoder().decode(ErrorEnvelope.self, from: response.body) else {
-            return PushHubAPIError(
+            return OpenPushHubAPIError(
                 statusCode: response.statusCode,
                 code: .unknown,
                 reason: "HTTP \(response.statusCode)",
@@ -45,9 +45,9 @@ package enum PushHubWire {
             )
         }
 
-        return PushHubAPIError(
+        return OpenPushHubAPIError(
             statusCode: response.statusCode,
-            code: PushHubErrorCode(rawValue: envelope.code ?? PushHubErrorCode.unknown.rawValue),
+            code: OpenPushHubErrorCode(rawValue: envelope.code ?? OpenPushHubErrorCode.unknown.rawValue),
             reason: envelope.reason ?? "HTTP \(response.statusCode)",
             fields: envelope.fields ?? [:],
             retryAfter: retryAfter
@@ -65,7 +65,7 @@ package enum PushHubWire {
         case insecure
     }
 
-    /// Validates a PushHub base URL and strips a trailing `/` or `/v1`.
+    /// Validates an OpenPushHub base URL and strips a trailing `/` or `/v1`.
     package static func normalize(
         baseURL: URL,
         allowsInsecureLocalhost: Bool

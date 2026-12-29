@@ -29,7 +29,7 @@ final class SleepRecorder: Sendable {
 }
 
 struct ServiceHarness {
-    let client = FakePushHubAPIClient()
+    let client = FakeOpenPushHubAPIClient()
     let store: InMemoryPushTokenStore
     let clock = TestClock()
     let sleeper = SleepRecorder()
@@ -131,7 +131,7 @@ struct ServiceTests {
         #expect(relaunched.client.calls.isEmpty)
     }
 
-    @Test("a state saved for another PushHub app is ignored")
+    @Test("a state saved for another OpenPushHub app is ignored")
     func otherScope() async throws {
         let store = InMemoryPushTokenStore()
         try await ServiceHarness(store: store).service.register(deviceToken: ServiceHarness.token)
@@ -195,10 +195,18 @@ struct ServiceTests {
     }
 
     @Test("PATCH answering not_found or conflict falls back to a full registration", arguments: [
-        PushHubAPIError(statusCode: 404, code: .notFound, reason: "device token not registered for this app"),
-        PushHubAPIError(statusCode: 409, code: .conflict, reason: "device is not active, register it again")
+        OpenPushHubAPIError(
+            statusCode: 404,
+            code: .notFound,
+            reason: "device token not registered for this app"
+        ),
+        OpenPushHubAPIError(
+            statusCode: 409,
+            code: .conflict,
+            reason: "device is not active, register it again"
+        )
     ])
-    func identifyFallback(error: PushHubAPIError) async throws {
+    func identifyFallback(error: OpenPushHubAPIError) async throws {
         let harness = ServiceHarness()
         try await harness.service.register(deviceToken: ServiceHarness.token)
         harness.client.onUpdate { _, _ throws(PushNotificationError) in throw .server(error) }
@@ -230,7 +238,7 @@ struct ServiceTests {
         try await harness.service.register(deviceToken: ServiceHarness.token)
         try await harness.service.identify(userId: "u-1")
         harness.client.onUpdate { _, _ throws(PushNotificationError) in
-            throw .server(PushHubAPIError(statusCode: 404, code: .notFound, reason: "gone"))
+            throw .server(OpenPushHubAPIError(statusCode: 404, code: .notFound, reason: "gone"))
         }
         try await harness.service.logout()
         #expect(harness.registrations.last?.userId == nil)
@@ -285,7 +293,7 @@ struct ServiceTests {
         let harness = ServiceHarness()
         try await harness.service.register(deviceToken: ServiceHarness.token)
         harness.client.onUnregister { _ throws(PushNotificationError) in
-            throw .server(PushHubAPIError(statusCode: 404, code: .notFound, reason: "unknown"))
+            throw .server(OpenPushHubAPIError(statusCode: 404, code: .notFound, reason: "unknown"))
         }
         try await harness.service.unregister()
         #expect(harness.store.storedState.isOptedOut)
@@ -361,7 +369,7 @@ struct ServiceTests {
                 return remaining > 0
             }
             if shouldFail {
-                throw .server(PushHubAPIError(statusCode: 503, code: .unavailable, reason: "busy"))
+                throw .server(OpenPushHubAPIError(statusCode: 503, code: .unavailable, reason: "busy"))
             }
             return PushDevice.fixture(appID: UUID(), registration: registration)
         }
@@ -388,7 +396,7 @@ struct ServiceTests {
     func noRetryOnClientError() async {
         let harness = ServiceHarness()
         harness.client.onRegister { _ throws(PushNotificationError) in
-            throw .server(PushHubAPIError(statusCode: 422, code: .validationFailed, reason: "bad"))
+            throw .server(OpenPushHubAPIError(statusCode: 422, code: .validationFailed, reason: "bad"))
         }
         await #expect(throws: PushNotificationError.self) {
             try await harness.service.register(deviceToken: ServiceHarness.token)
@@ -421,7 +429,7 @@ struct ServiceTests {
                 group.addTask { _ = try? await harness.service.identify(userId: "u-\(index)") }
             }
         }
-        // Whatever the interleaving, the persisted user is the one PushHub got last.
+        // Whatever the interleaving, the persisted user is the one OpenPushHub got last.
         let last = harness.updates.last
         let stored = harness.store.storedState
         #expect(try last == DeviceUpdate(userId: .set(#require(stored.userId))))
@@ -444,7 +452,7 @@ struct UserDefaultsStoreTests {
             userId: "u-1",
             registration: DeviceRegistration(token: "abcd", apnsEnvironment: .production, userId: "u-1"),
             registeredAt: Date(timeIntervalSince1970: 1_798_531_200),
-            scope: "https://pushhub.test|X",
+            scope: "https://openpushhub.test|X",
             isOptedOut: true
         )
         store.saveState(state)

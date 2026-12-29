@@ -42,14 +42,14 @@ func application(_ application: UIApplication, didReceiveRemoteNotification user
 ## The backend
 
 ```swift
-try await pushHub.sendSilent(data: RefreshPush(scope: "inbox"), to: .user("u-123"))   // PushNotificationServerKit
+try await openPushHub.sendSilent(data: RefreshPush(scope: "inbox"), to: .user("u-123"))   // PushNotificationServerKit
 ```
 
 ```bash
 pushctl send --user u-123 --background --data '{"kind":"refresh","scope":"inbox"}'
 ```
 
-A background push has no title, body, badge nor sound, `contentAvailable` is `true`, and PushHub sends it with
+A background push has no title, body, badge nor sound, `contentAvailable` is `true`, and OpenPushHub sends it with
 `apns-push-type: background` and `apns-priority: 5` (Apple requires it).
 
 ## Apple's limits
@@ -61,6 +61,6 @@ A background push has no title, body, badge nor sound, `contentAvailable` is `tr
 - Only with Background Modes ▸ Remote notifications; the app gets about 30 s.
 - Test on a device: the simulator only receives them through `xcrun simctl push` or an `.apns` file.
 - Self-test from the app: `try await PushNotifications.shared.sendTestNotification(background: true, data: […])`
-  asks PushHub for a silent push to this device and returns APNs' answer at once (1 test per device per 10 s);
-  the push itself reaches the handler when iOS delivers it. Needs a PushHub with silent self-tests (an older
-  PushHub ignores `background` and sends its visible test).
+  asks OpenPushHub for a silent push to this device and returns APNs' answer at once (1 test per device per 10 s);
+  the push itself reaches the handler when iOS delivers it. Needs an OpenPushHub with silent self-tests (an older
+  OpenPushHub ignores `background` and sends its visible test).

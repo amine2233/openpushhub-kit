@@ -48,7 +48,7 @@ extension PushNotifications {
     /// can be tapped.
     ///
     /// - Parameters:
-    ///   - configuration: PushHub URL, app id and client key.
+    ///   - configuration: OpenPushHub URL, app id and client key.
     ///   - options: Foreground presentation, delegate installation, store, logger.
     public static func configure(
         _ configuration: PushNotificationConfiguration,
@@ -61,8 +61,8 @@ extension PushNotifications {
         UNUserNotificationCenter.current().delegate = PushNotificationCenterDelegate.shared
     }
 
-    /// Configures the shared instance from `Info.plist` (`PushHubBaseURL`, `PushHubAppID`,
-    /// `PushHubClientKey`), typically filled from an xcconfig file per build configuration.
+    /// Configures the shared instance from `Info.plist` (`OpenPushHubBaseURL`, `OpenPushHubAppID`,
+    /// `OpenPushHubClientKey`), typically filled from an xcconfig file per build configuration.
     ///
     /// - Parameters:
     ///   - bundle: The bundle holding the keys, the main bundle by default.

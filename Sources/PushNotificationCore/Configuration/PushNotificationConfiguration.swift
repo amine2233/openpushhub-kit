@@ -1,12 +1,12 @@
 import Foundation
 
-/// Where and as which PushHub app the SDK registers devices.
+/// Where and as which OpenPushHub app the SDK registers devices.
 ///
 /// The integrating app sets exactly three values:
 ///
-/// - ``baseURL``: the base URL of PushHub's **public** API (the `/v1` listener), for example
-///   `https://pushhub.example.com:8445`. A trailing `/` or `/v1` is ignored.
-/// - ``appID``: the PushHub app UUID, shown in the PushHub admin.
+/// - ``baseURL``: the base URL of OpenPushHub's **public** API (the `/v1` listener), for example
+///   `https://openpushhub.example.com:8445`. A trailing `/` or `/v1` is ignored.
+/// - ``appID``: the OpenPushHub app UUID, shown in the OpenPushHub admin.
 /// - ``clientKey``: the app's **client key** (`pk_…`). It is public by design and identifies the app.
 ///
 /// The server key (`sk_…`) sends pushes to any device of the app: it stays on the app backend and must
@@ -15,19 +15,41 @@ import Foundation
 ///
 /// Use ``init(bundle:)`` to read the values from `Info.plist` (keys ``baseURLInfoKey``, ``appIDInfoKey``,
 /// ``clientKeyInfoKey``) so they can be set per build configuration through an `.xcconfig` file.
+///
+/// - Note: Deprecated: the pre-rename keys `PushHubBaseURL`, `PushHubAppID`, `PushHubClientKey` and
+///   `PushHubAPNsEnvironment` are still read as a fallback when the `OpenPushHub…` key is absent or empty.
+///   Rename them in your `Info.plist`; the fallback will be removed in a future major version.
 public struct PushNotificationConfiguration: Sendable, Hashable {
     /// `Info.plist` key of ``baseURL``.
-    public static let baseURLInfoKey = "PushHubBaseURL"
+    public static let baseURLInfoKey = "OpenPushHubBaseURL"
     /// `Info.plist` key of ``appID``.
-    public static let appIDInfoKey = "PushHubAppID"
+    public static let appIDInfoKey = "OpenPushHubAppID"
     /// `Info.plist` key of ``clientKey``.
-    public static let clientKeyInfoKey = "PushHubClientKey"
+    public static let clientKeyInfoKey = "OpenPushHubClientKey"
     /// Optional `Info.plist` key forcing ``apnsEnvironment`` (`sandbox` or `production`).
-    public static let apnsEnvironmentInfoKey = "PushHubAPNsEnvironment"
+    public static let apnsEnvironmentInfoKey = "OpenPushHubAPNsEnvironment"
 
-    /// Base URL of PushHub's public API, without trailing `/` or `/v1`.
+    /// The deprecated pre-rename `Info.plist` key read when `key` is absent (`OpenPushHubX` → `PushHubX`).
+    static func legacyInfoKey(for key: String) -> String {
+        key.hasPrefix("Open") ? String(key.dropFirst(4)) : key
+    }
+
+    /// The value of `key`, or of its deprecated `PushHub…` equivalent when `key` is absent or unset.
+    static func infoValue(_ infoDictionary: [String: Any], _ key: String) -> String? {
+        func usable(_ raw: Any?) -> String? {
+            guard let text = raw as? String else { return nil }
+
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            // An unset xcconfig variable expands to an empty string, or stays as `$(NAME)`.
+            return trimmed.isEmpty || trimmed.hasPrefix("$(") ? nil : trimmed
+        }
+
+        return usable(infoDictionary[key]) ?? usable(infoDictionary[legacyInfoKey(for: key)])
+    }
+
+    /// Base URL of OpenPushHub's public API, without trailing `/` or `/v1`.
     public let baseURL: URL
-    /// The PushHub app identifier.
+    /// The OpenPushHub app identifier.
     public let appID: UUID
     /// The app's client key (`pk_…`).
     public let clientKey: String
@@ -40,9 +62,9 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
     /// Creates a validated configuration.
     ///
     /// - Parameters:
-    ///   - baseURL: Base URL of PushHub's public API. `https` is required; `http` is accepted only for
+    ///   - baseURL: Base URL of OpenPushHub's public API. `https` is required; `http` is accepted only for
     ///     `localhost` / `127.0.0.1` / `::1` in DEBUG builds.
-    ///   - appID: The PushHub app UUID.
+    ///   - appID: The OpenPushHub app UUID.
     ///   - clientKey: The client key, `pk_…`. A server key (`sk_…`) is rejected.
     ///   - apnsEnvironment: Forces the APNs environment, see ``apnsEnvironment``.
     /// - Throws: ``PushNotificationConfigurationError``.
@@ -64,8 +86,8 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
     /// Creates a validated configuration from the app identifier as text.
     ///
     /// - Parameters:
-    ///   - baseURL: Base URL of PushHub's public API.
-    ///   - appID: The PushHub app UUID as text.
+    ///   - baseURL: Base URL of OpenPushHub's public API.
+    ///   - appID: The OpenPushHub app UUID as text.
     ///   - clientKey: The client key, `pk_…`.
     ///   - apnsEnvironment: Forces the APNs environment, see ``apnsEnvironment``.
     /// - Throws: ``PushNotificationConfigurationError``.
@@ -94,7 +116,7 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
 
     /// Reads the configuration from a bundle's `Info.plist` (the main bundle by default).
     ///
-    /// - Parameter bundle: The bundle whose `Info.plist` holds the PushHub keys.
+    /// - Parameter bundle: The bundle whose `Info.plist` holds the OpenPushHub keys.
     /// - Throws: ``PushNotificationConfigurationError``.
     public init(bundle: Bundle = .main) throws {
         try self.init(infoDictionary: bundle.infoDictionary ?? [:])
@@ -102,17 +124,11 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
 
     init(infoDictionary: [String: Any], allowsInsecureLocalhost: Bool) throws {
         func value(_ key: String) throws -> String {
-            guard let raw = infoDictionary[key] as? String else {
+            guard let value = Self.infoValue(infoDictionary, key) else {
                 throw PushNotificationConfigurationError.missingValue(key: key)
             }
 
-            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            // An unset xcconfig variable expands to an empty string, or stays as `$(NAME)`.
-            guard !trimmed.isEmpty, !trimmed.hasPrefix("$(") else {
-                throw PushNotificationConfigurationError.missingValue(key: key)
-            }
-
-            return trimmed
+            return value
         }
         let urlText = try value(Self.baseURLInfoKey)
         guard let url = URL(string: urlText) else {
@@ -120,11 +136,8 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
         }
 
         var environment: APNsEnvironment?
-        if let rawEnvironment = infoDictionary[Self.apnsEnvironmentInfoKey] as? String,
-           !rawEnvironment.trimmingCharacters(in: .whitespaces).isEmpty,
-           !rawEnvironment.hasPrefix("$(") {
-            guard let parsed = APNsEnvironment(rawValue: rawEnvironment.trimmingCharacters(in: .whitespaces))
-            else {
+        if let rawEnvironment = Self.infoValue(infoDictionary, Self.apnsEnvironmentInfoKey) {
+            guard let parsed = APNsEnvironment(rawValue: rawEnvironment) else {
                 throw PushNotificationConfigurationError.invalidAPNsEnvironment(rawEnvironment)
             }
 
@@ -164,7 +177,7 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
     }
 
     static func validate(baseURL: URL, allowsInsecureLocalhost: Bool) throws -> URL {
-        switch PushHubWire.normalize(baseURL: baseURL, allowsInsecureLocalhost: allowsInsecureLocalhost) {
+        switch OpenPushHubWire.normalize(baseURL: baseURL, allowsInsecureLocalhost: allowsInsecureLocalhost) {
         case let .success(url):
             url
         case .failure(.insecure):

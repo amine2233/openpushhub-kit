@@ -156,13 +156,13 @@ final class SampleModel {
         testResult = nil
         await run {
             self.testResult = try await PushNotifications.shared.sendTestNotification(
-                title: "PushHub test",
+                title: "OpenPushHub test",
                 body: "Sent from the sample at \(Date().formatted(date: .omitted, time: .standard))"
             )
         }
     }
 
-    /// Asks PushHub for a silent test push to this device (`POST /v1/devices/{token}/test` with
+    /// Asks OpenPushHub for a silent test push to this device (`POST /v1/devices/{token}/test` with
     /// `background: true`). APNs' answer comes back at once; the push itself arrives through the background
     /// handler set in the App (see the log), when iOS decides to deliver it.
     func sendSilentTest() async {
@@ -223,7 +223,7 @@ final class SampleModel {
 
     static func describe(_ outcome: PushRegistrationOutcome) -> String {
         switch outcome {
-        case let .registered(device): "PushHub: \(device.status.rawValue), user \(device.userId ?? "none")"
+        case let .registered(device): "OpenPushHub: \(device.status.rawValue), user \(device.userId ?? "none")"
         case .unchanged: "Already up to date (no request)"
         case .pending: "Saved, sent with the next registration"
         case .optedOut: "Opted out (Unregister): tap Register to resume"

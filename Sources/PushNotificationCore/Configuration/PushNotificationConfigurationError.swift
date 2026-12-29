@@ -21,17 +21,18 @@ public enum PushNotificationConfigurationError: Error, Sendable, Hashable, Local
     public var errorDescription: String? {
         switch self {
         case let .missingValue(key):
-            "Missing PushHub configuration value \(key) (check Info.plist and the xcconfig file)."
+            "Missing OpenPushHub configuration value \(key) (check Info.plist and the xcconfig file)."
         case let .invalidBaseURL(url):
-            "Invalid PushHub base URL \(url): expected an absolute https URL such as https://pushhub.example.com."
+            "Invalid OpenPushHub base URL \(url): expected an absolute https URL such as "
+                + "https://openpushhub.example.com."
         case let .insecureBaseURL(url):
-            "Insecure PushHub base URL \(url): https is required (http only for localhost in DEBUG builds)."
+            "Insecure OpenPushHub base URL \(url): https is required (http only for localhost in DEBUG builds)."
         case let .invalidAppID(value):
-            "Invalid PushHub app id \(value): expected a UUID."
+            "Invalid OpenPushHub app id \(value): expected a UUID."
         case .invalidClientKey:
-            "Invalid PushHub client key: expected the app's public client key (pk_…)."
+            "Invalid OpenPushHub client key: expected the app's public client key (pk_…)."
         case .serverKeyNotAllowed:
-            "A PushHub server key (sk_…) was given: the server key must never ship in an app. Use the client key (pk_…) and keep the server key on your backend."
+            "An OpenPushHub server key (sk_…) was given: the server key must never ship in an app. Use the client key (pk_…) and keep the server key on your backend."
         case let .invalidAPNsEnvironment(value):
             "Invalid APNs environment \(value): expected sandbox or production."
         }

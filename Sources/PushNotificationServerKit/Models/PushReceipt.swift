@@ -4,7 +4,7 @@ import Foundation
 public enum PushSource: String, Sendable, Hashable, Codable {
     /// An app backend (`POST /v1/pushes`).
     case api
-    /// The PushHub admin.
+    /// The OpenPushHub admin.
     case manual
     /// A device self-test (`POST /v1/devices/{token}/test`).
     case test
@@ -74,15 +74,15 @@ public struct PushProgress: Sendable, Hashable, Codable {
     }
 }
 
-/// A push as PushHub reports it (`POST`, `GET` and `DELETE /v1/pushes`): status and delivery counters.
+/// A push as OpenPushHub reports it (`POST`, `GET` and `DELETE /v1/pushes`): status and delivery counters.
 ///
 /// `POST /v1/pushes` answers at once (HTTP 202, ``status`` ``PushStatus/queued``): workers resolve the
-/// target and send in batches. Follow it with ``PushHubServerAPIClient/status(of:)`` or
-/// ``PushHubServerAPIClient/waitUntilFinished(_:timeout:pollInterval:onProgress:)``.
+/// target and send in batches. Follow it with ``OpenPushHubServerAPIClient/status(of:)`` or
+/// ``OpenPushHubServerAPIClient/waitUntilFinished(_:timeout:pollInterval:onProgress:)``.
 public struct PushReceipt: Sendable, Hashable, Identifiable {
     /// The push identifier (admin, Pushes).
     public var id: UUID
-    /// The PushHub app.
+    /// The OpenPushHub app.
     public var appID: UUID
     /// Who created it.
     public var source: PushSource
@@ -90,7 +90,7 @@ public struct PushReceipt: Sendable, Hashable, Identifiable {
     public var status: PushStatus
     /// The target; `nil` for a target type this SDK version does not know.
     public var target: PushTarget?
-    /// The notification as PushHub stored it.
+    /// The notification as OpenPushHub stored it.
     public var message: PushMessage
     /// The overall counters.
     public var progress: PushProgress
@@ -170,7 +170,7 @@ extension PushReceipt: Codable {
         case completedAt
     }
 
-    /// Decodes PushHub's Push JSON. Missing counters are `0`; an unknown target type decodes as `nil`.
+    /// Decodes OpenPushHub's Push JSON. Missing counters are `0`; an unknown target type decodes as `nil`.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let progress = try container.decodeIfPresent(PushProgress.self, forKey: .progress) ?? PushProgress(
@@ -202,7 +202,7 @@ extension PushReceipt: Codable {
         )
     }
 
-    /// Encodes PushHub's Push JSON (the shape `GET /v1/pushes/{id}` answers).
+    /// Encodes OpenPushHub's Push JSON (the shape `GET /v1/pushes/{id}` answers).
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
@@ -229,10 +229,10 @@ extension PushReceipt: Codable {
 }
 
 /// `GET /health`.
-public struct PushHubHealth: Sendable, Hashable, Codable {
-    /// `ok` when PushHub is up.
+public struct OpenPushHubHealth: Sendable, Hashable, Codable {
+    /// `ok` when OpenPushHub is up.
     public var status: String
-    /// PushHub's version.
+    /// OpenPushHub's version.
     public var version: String?
 
     /// Whether ``status`` is `ok`.

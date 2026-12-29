@@ -6,7 +6,7 @@ import PushNotificationServerKit
 struct ConfigCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "config",
-        abstract: "Inspect the PushHub configuration.",
+        abstract: "Inspect the OpenPushHub configuration.",
         subcommands: [ConfigCheckCommand.self]
     )
 }
@@ -15,7 +15,7 @@ struct ConfigCommand: AsyncParsableCommand {
 struct ConfigCheckCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "check",
-        abstract: "Validate the configuration, reach PushHub and check the server key, without sending anything.",
+        abstract: "Validate the configuration, reach OpenPushHub and check the server key, without sending anything.",
         discussion: "Prints where each value came from; the server key is masked (sk_****abcd)."
     )
 
@@ -27,7 +27,7 @@ struct ConfigCheckCommand: AsyncParsableCommand {
         var appID: String
         var serverKey: String
         var sources: ReportSources
-        var health: PushHubHealth
+        var health: OpenPushHubHealth
         var serverKeyAccepted: Bool
     }
 
@@ -53,7 +53,7 @@ struct ConfigCheckCommand: AsyncParsableCommand {
         let client = context.makeClient(configuration)
         let health = try await client.health()
         if !output.json {
-            context.out("PushHub")
+            context.out("OpenPushHub")
             context.out("  health        \(health.status)\(health.version.map { ", version \($0)" } ?? "")")
         }
         try await client.verifyCredentials()

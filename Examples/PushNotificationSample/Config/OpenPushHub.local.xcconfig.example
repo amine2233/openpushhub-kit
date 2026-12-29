@@ -1,0 +1,6 @@
+// Copy to OpenPushHub.local.xcconfig (git-ignored) and fill in. Values are in the OpenPushHub admin, Apps.
+// Never put the server key (sk_...) here.
+
+OPENPUSHHUB_BASE_URL = https:/$()/openpushhub.example.ts.net:8445
+OPENPUSHHUB_APP_ID = 00000000-0000-0000-0000-000000000000
+OPENPUSHHUB_CLIENT_KEY = pk_replace_me

@@ -30,7 +30,7 @@ public struct ChatMessagePush: Codable, Sendable {
 Backend:
 
 ```swift
-try await pushHub.send(.alert(title: "Sarah", body: "Are you there?"), toUsers: [recipientID],
+try await openPushHub.send(.alert(title: "Sarah", body: "Are you there?"), toUsers: [recipientID],
                        data: ChatMessagePush(conversationID: "c-42", messageID: "m-7"))
 ```
 
@@ -78,5 +78,5 @@ discriminator member (`kind`) or try each type in turn.
 - ``URLSessionHTTPTransport``
 - ``HTTPResponse``
 - ``HTTPTransportError``
-- ``PushHubAPIError``
-- ``PushHubErrorCode``
+- ``OpenPushHubAPIError``
+- ``OpenPushHubErrorCode``

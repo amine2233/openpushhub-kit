@@ -4,10 +4,10 @@ import Synchronization
 
 // MARK: - API client
 
-/// A scriptable ``PushHubAPIClient`` that records every call.
+/// A scriptable ``OpenPushHubAPIClient`` that records every call.
 ///
 /// Each endpoint answers with its handler; the defaults succeed with a device built from the request.
-public final class FakePushHubAPIClient: PushHubAPIClient, Sendable {
+public final class FakeOpenPushHubAPIClient: OpenPushHubAPIClient, Sendable {
     /// One recorded call.
     public enum Call: Sendable, Hashable {
         /// `POST /v1/devices`.
@@ -247,7 +247,7 @@ extension PushDevice {
         )
     }
 
-    /// The device PushHub would return for `registration`.
+    /// The device OpenPushHub would return for `registration`.
     public static func fixture(appID: UUID, registration: DeviceRegistration) -> PushDevice {
         PushDevice(
             id: UUID(),
@@ -283,9 +283,9 @@ extension PushTestResult {
 }
 
 extension PushNotificationConfiguration {
-    /// A valid configuration pointing at `https://pushhub.test`.
+    /// A valid configuration pointing at `https://openpushhub.test`.
     public static func fixture(
-        baseURL: URL = URL(string: "https://pushhub.test")!,
+        baseURL: URL = URL(string: "https://openpushhub.test")!,
         appID: UUID = UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF")!,
         apnsEnvironment: APNsEnvironment? = nil
     ) -> PushNotificationConfiguration {
@@ -302,7 +302,7 @@ extension PushNotificationConfiguration {
 extension PushNotificationDependencies {
     /// Fakes for every dependency: no network, memory store, `sandbox`, a fixed device, no retries.
     public static func fake(
-        client: FakePushHubAPIClient = FakePushHubAPIClient(),
+        client: FakeOpenPushHubAPIClient = FakeOpenPushHubAPIClient(),
         store: InMemoryPushTokenStore = InMemoryPushTokenStore(),
         authorization: FakePushAuthorizationProvider? = FakePushAuthorizationProvider(),
         logger: any PushNotificationLogging = SilentPushNotificationLogger()

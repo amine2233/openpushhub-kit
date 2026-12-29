@@ -21,7 +21,7 @@ struct Invocation {
     var exitCode: Int32
     var stdout: String
     var stderr: String
-    var configurations: [PushHubServerConfiguration]
+    var configurations: [OpenPushHubServerConfiguration]
 
     var output: String {
         stdout + stderr
@@ -32,9 +32,9 @@ enum CLIFixtures {
     static let appID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
     static let serverKey = "sk_ServerKey0123456789abcdefghijABCDEFGHIJwxyz"
     static let environment = [
-        "PUSHHUB_BASE_URL": "https://pushhub.example.com:8445",
-        "PUSHHUB_APP_ID": appID,
-        "PUSHHUB_SERVER_KEY": serverKey
+        "OPENPUSHHUB_BASE_URL": "https://openpushhub.example.com:8445",
+        "OPENPUSHHUB_APP_ID": appID,
+        "OPENPUSHHUB_SERVER_KEY": serverKey
     ]
 
     /// Runs `pushctl` with a fake client and captured streams.
@@ -42,11 +42,11 @@ enum CLIFixtures {
         _ arguments: [String],
         environment: [String: String] = CLIFixtures.environment,
         stdin: String? = nil,
-        client: FakePushHubServerClient = FakePushHubServerClient()
+        client: FakeOpenPushHubServerClient = FakeOpenPushHubServerClient()
     ) async -> Invocation {
         let stdout = CapturedStream()
         let stderr = CapturedStream()
-        let configurations = Mutex<[PushHubServerConfiguration]>([])
+        let configurations = Mutex<[OpenPushHubServerConfiguration]>([])
         let stdinLine = Mutex(stdin)
         let context = PushCtlContext(
             environment: environment,

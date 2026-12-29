@@ -24,7 +24,7 @@ struct PushMessageWireTests {
         return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
-    @Test("an alert encodes PushHub's notification member names")
+    @Test("an alert encodes OpenPushHub's notification member names")
     func alert() throws {
         var message = PushMessage.alert(title: "Order shipped", body: "On its way", subtitle: "#1234")
         message.badge = 1
@@ -81,7 +81,7 @@ struct PushMessageWireTests {
         #expect(decoded == message)
     }
 
-    @Test("targets encode PushHub's wire format")
+    @Test("targets encode OpenPushHub's wire format")
     func targets() throws {
         #expect(try json(PushTarget.all) as NSDictionary == ["type": "all"])
         #expect(try json(PushTarget.user("u-1")) as NSDictionary == ["type": "users", "userIds": ["u-1"]])
@@ -100,7 +100,7 @@ struct PushMessageWireTests {
 
 @Suite("PushMessage validation")
 struct PushMessageValidationTests {
-    @Test("rules mirrored from PushHub", arguments: [
+    @Test("rules mirrored from OpenPushHub", arguments: [
         (PushMessage.alert(), PushMessageValidationError.missingText),
         (PushMessage.alert(title: "  "), .missingText),
         (PushMessage(title: "x", pushType: .background, isContentAvailable: true), .backgroundWithText),
@@ -192,13 +192,14 @@ struct TypedDataTests {
         #expect(throws: PushMessageValidationError.dataNotAnObject) { try message.setData("text") }
     }
 
-    /// Backend → PushHub JSON → APNs payload (as `userInfo`) → `PushNotificationPayload.decode`: the app gets
+    /// Backend → OpenPushHub JSON → APNs payload (as `userInfo`) → `PushNotificationPayload.decode`: the app
+    /// gets
     /// the exact value back.
     @Test("the app decodes the same Codable type from the APNs userInfo")
     func endToEnd() throws {
         let message = try PushMessage.alert(title: "New message", body: "Sarah: hi").withData(value)
 
-        // What PushHub stores (request body) …
+        // What OpenPushHub stores (request body) …
         let wire = try JSONDecoder().decode(PushMessage.self, from: JSONEncoder().encode(message))
         // … and what APNs hands to the app: the custom keys at the top level, next to `aps`.
         var apns: [String: PushPayloadValue] = wire.data

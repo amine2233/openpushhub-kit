@@ -2,7 +2,7 @@ import Foundation
 
 /// The sound of an alert.
 public enum PushSound: Sendable, Hashable {
-    /// The system sound (`"default"`), PushHub's default.
+    /// The system sound (`"default"`), OpenPushHub's default.
     case `default`
     /// A sound file of the app bundle, for example `"chime.caf"`.
     case named(String)
@@ -27,7 +27,7 @@ public enum PushType: String, Sendable, Hashable, Codable, CaseIterable {
     case background
 }
 
-/// The delivery priority. PushHub always sends background pushes with APNs priority 5.
+/// The delivery priority. OpenPushHub always sends background pushes with APNs priority 5.
 public enum PushPriority: String, Sendable, Hashable, Codable, CaseIterable {
     /// Delivered at once (APNs priority 10).
     case high
@@ -52,7 +52,7 @@ public struct PushMessage: Sendable, Hashable {
     public static let maxAPNsPayloadBytes = 4_096
     /// The maximum length of ``collapseID``, in UTF-8 bytes.
     public static let maxCollapseIDBytes = 64
-    /// Custom data keys PushHub uses itself.
+    /// Custom data keys OpenPushHub uses itself.
     public static let reservedDataKeys: Set<String> = ["aps", PushNotificationPayload.imageURLKey]
 
     /// Alert title.
@@ -157,7 +157,7 @@ public struct PushMessage: Sendable, Hashable {
 
     // MARK: - Validation
 
-    /// Checks the message the way PushHub does, before any request (PushHub stays the authority).
+    /// Checks the message the way OpenPushHub does, before any request (OpenPushHub stays the authority).
     ///
     /// - Throws: ``PushMessageValidationError``.
     public func validate() throws(PushMessageValidationError) {
@@ -190,7 +190,8 @@ public struct PushMessage: Sendable, Hashable {
         }
     }
 
-    /// The size in bytes of the APNs payload PushHub builds for this message (same layout: `aps`, the custom
+    /// The size in bytes of the APNs payload OpenPushHub builds for this message (same layout: `aps`, the
+    /// custom
     /// keys at the top level, `image-url`; sorted keys, `/` not escaped).
     public var apnsPayloadSize: Int {
         var root = data.filter { $0.key != "aps" }
@@ -211,7 +212,7 @@ public struct PushMessage: Sendable, Hashable {
         if isContentAvailable || isBackground { aps["content-available"] = .number(1) }
         if let imageURL { root[PushNotificationPayload.imageURLKey] = .string(imageURL.absoluteString) }
         root["aps"] = .object(aps)
-        return (try? PushHubWire.makeEncoder().encode(PushPayloadValue.object(root)).count) ?? Int.max
+        return (try? OpenPushHubWire.makeEncoder().encode(PushPayloadValue.object(root)).count) ?? Int.max
     }
 
     private static func hasText(_ text: String?) -> Bool {
@@ -242,7 +243,7 @@ extension PushMessage: Codable {
         case collapseId
     }
 
-    /// Decodes PushHub's `notification` object. An absent `sound` is the default sound, `null` is silent.
+    /// Decodes OpenPushHub's `notification` object. An absent `sound` is the default sound, `null` is silent.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let sound: PushSound = if container.contains(.sound) {
@@ -273,7 +274,7 @@ extension PushMessage: Codable {
         )
     }
 
-    /// Encodes PushHub's `notification` object. `sound` is always sent (`null` = silent).
+    /// Encodes OpenPushHub's `notification` object. `sound` is always sent (`null` = silent).
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(title, forKey: .title)

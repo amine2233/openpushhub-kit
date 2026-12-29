@@ -2,22 +2,23 @@ import ArgumentParser
 import Foundation
 import PushNotificationServerKit
 
-/// `pushctl`: send PushHub pushes from a terminal or a script, with the app's server key.
+/// `pushctl`: send OpenPushHub pushes from a terminal or a script, with the app's server key.
 ///
-/// Built on PushNotificationServerKit: same configuration (`PUSHHUB_BASE_URL`, `PUSHHUB_APP_ID`,
-/// `PUSHHUB_SERVER_KEY`), same types, same errors.
+/// Built on PushNotificationServerKit: same configuration (`OPENPUSHHUB_BASE_URL`, `OPENPUSHHUB_APP_ID`,
+/// `OPENPUSHHUB_SERVER_KEY`), same types, same errors.
 public struct PushCtl: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "pushctl",
-        abstract: "Send PushHub push notifications to an app's users, devices or everyone.",
+        abstract: "Send OpenPushHub push notifications to an app's users, devices or everyone.",
         discussion: """
         Configuration (highest precedence first): --base-url / --app-id, the environment \
-        (PUSHHUB_BASE_URL, PUSHHUB_APP_ID, PUSHHUB_SERVER_KEY), then --env-file (default $PUSHHUB_ENV_FILE). \
+        (OPENPUSHHUB_BASE_URL, OPENPUSHHUB_APP_ID, OPENPUSHHUB_SERVER_KEY), then --env-file \
+        (default $OPENPUSHHUB_ENV_FILE). The deprecated PUSHHUB_* names are still read as a fallback. \
         The server key is never a flag value: put it in the environment or the file, or pipe it with \
         --server-key-stdin.
 
         Exit codes: 0 ok, 1 unexpected, 2 partially failed, 3 failed, 4 cancelled, 5 timeout, 10 not found, \
-        11 conflict, 64 usage, 65 rejected notification or data, 66 unreadable file, 69 PushHub unreachable \
+        11 conflict, 64 usage, 65 rejected notification or data, 66 unreadable file, 69 OpenPushHub unreachable \
         or failing, 75 rate limited, 77 server key refused, 78 configuration.
         """,
         version: PushCtlVersion.current,
@@ -78,7 +79,7 @@ public struct PushCtl: AsyncParsableCommand {
         json: Bool,
         context: PushCtlContext
     ) {
-        if case let PushHubServerError.timedOut(receipt) = error {
+        if case let OpenPushHubServerError.timedOut(receipt) = error {
             context.out(json ? Rendering.json(receipt) : Rendering.summary(receipt))
         }
         // The outcome of a finished push was already printed.
@@ -90,7 +91,7 @@ public struct PushCtl: AsyncParsableCommand {
             return
         }
 
-        let fields = (error as? PushHubServerError)?.fields
+        let fields = (error as? OpenPushHubServerError)?.fields
         context.err(Rendering.json(ErrorReport(
             error: true,
             reason: message,

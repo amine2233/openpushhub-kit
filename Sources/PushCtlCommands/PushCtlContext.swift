@@ -19,8 +19,8 @@ public struct PushCtlContext: Sendable {
     public var readStandardInputLine: @Sendable () -> String?
     /// Whether standard error is a terminal: the progress line is then rewritten in place.
     public var isInteractive: Bool
-    /// Builds the PushHub client for a resolved configuration.
-    public var makeClient: @Sendable (PushHubServerConfiguration) -> any PushHubServerAPIClient
+    /// Builds the OpenPushHub client for a resolved configuration.
+    public var makeClient: @Sendable (OpenPushHubServerConfiguration) -> any OpenPushHubServerAPIClient
     /// Delay between two status reads of `--wait` / `--watch`.
     public var pollInterval: Duration
 
@@ -31,7 +31,7 @@ public struct PushCtlContext: Sendable {
         standardError: any PushCtlOutputStream,
         readStandardInputLine: @escaping @Sendable () -> String?,
         isInteractive: Bool,
-        makeClient: @escaping @Sendable (PushHubServerConfiguration) -> any PushHubServerAPIClient,
+        makeClient: @escaping @Sendable (OpenPushHubServerConfiguration) -> any OpenPushHubServerAPIClient,
         pollInterval: Duration = .seconds(1)
     ) {
         self.environment = environment
@@ -51,7 +51,7 @@ public struct PushCtlContext: Sendable {
             standardError: FileHandleOutputStream(isStandardError: true),
             readStandardInputLine: { readLine(strippingNewline: true) },
             isInteractive: isatty(STDERR_FILENO) == 1,
-            makeClient: { PushHubServerClient(configuration: $0) }
+            makeClient: { OpenPushHubServerClient(configuration: $0) }
         )
     }
 

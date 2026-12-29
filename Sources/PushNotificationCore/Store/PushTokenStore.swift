@@ -9,11 +9,11 @@ public struct PushRegistrationState: Sendable, Hashable, Codable {
     public var deviceToken: String?
     /// The current user (set by `identify(userId:)`, cleared by `logout()`), applied to every registration.
     public var userId: String?
-    /// The last registration PushHub accepted.
+    /// The last registration OpenPushHub accepted.
     public var registration: DeviceRegistration?
-    /// When PushHub accepted ``registration``.
+    /// When OpenPushHub accepted ``registration``.
     public var registeredAt: Date?
-    /// Which PushHub app ``registration`` belongs to (`<base URL>|<app id>`): a different configuration
+    /// Which OpenPushHub app ``registration`` belongs to (`<base URL>|<app id>`): a different configuration
     /// invalidates it.
     public var scope: String?
     /// The app called `unregister()`: tokens are remembered but not sent until `resumeRegistration()`.
@@ -81,7 +81,7 @@ public final class UserDefaultsPushTokenStore: PushTokenStore, @unchecked Sendab
 }
 
 extension Data {
-    /// The APNs device token as PushHub expects it: lowercase hexadecimal, two characters per byte.
+    /// The APNs device token as OpenPushHub expects it: lowercase hexadecimal, two characters per byte.
     public var pushTokenHex: String {
         let digits: [Character] = Array("0123456789abcdef")
         var text = ""

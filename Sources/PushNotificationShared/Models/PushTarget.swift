@@ -8,7 +8,7 @@ public enum PushTarget: Sendable, Hashable, Codable {
     case all
     /// Every device attached to one of these external user ids (`identify(userId:)` in the app).
     case users([String])
-    /// These PushHub device ids.
+    /// These OpenPushHub device ids.
     case devices([UUID])
 
     /// The maximum number of user or device ids in one push.
@@ -21,7 +21,7 @@ public enum PushTarget: Sendable, Hashable, Codable {
         .users([userID])
     }
 
-    /// Checks the target the way PushHub does, before any request.
+    /// Checks the target the way OpenPushHub does, before any request.
     ///
     /// - Throws: ``PushMessageValidationError``.
     public func validate() throws(PushMessageValidationError) {
@@ -47,7 +47,7 @@ public enum PushTarget: Sendable, Hashable, Codable {
         case deviceIds
     }
 
-    /// Decodes the PushHub wire format.
+    /// Decodes the OpenPushHub wire format.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         switch try container.decode(String.self, forKey: .type) {
@@ -66,7 +66,7 @@ public enum PushTarget: Sendable, Hashable, Codable {
         }
     }
 
-    /// Encodes the PushHub wire format.
+    /// Encodes the OpenPushHub wire format.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {

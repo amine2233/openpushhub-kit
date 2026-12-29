@@ -1,16 +1,13 @@
 [tools]
 mint = "0.17.5"
 "github:executor-cli/executor" = "0.28.1"
-"github:executor-cli/gitlab-cli" = "2.0.0"
 
 [tool_alias]
 mint = "asdf:https://github.com/amine2233/asdf-mint.git"
 
 [env]
-MAIN_PACKAGE_SCHEME = "push-notification-kit"
+MAIN_PACKAGE_SCHEME = "openpushhub-kit"
 MAIN_LIBRARY_NAME = "PushNotificationKit"
-GITLAB_API_URL = "https://gitlab.com"
-GITLAB_PROJECT_ID = "90862951"
 
 [tasks.format]
 description = "Format sources"
@@ -61,38 +58,21 @@ usage = 'flag "--swift <swift>" help="Swift docker image tag" default="latest"'
 run = 'docker run --rm --privileged --interactive --tty --volume "$PWD:/src" --workdir "/src" "swift:${usage_swift?}" swift test'
 
 [tasks."documentation build"]
-description = "Build the DocC documentation"
-usage = '''
-flag "--platform <platform>" help="Target platform" default="iOS"
-flag "--hosting-base-path <hosting_base_path>" help="Base path for GitLab Pages hosting" default=""
-'''
-run = 'executor xcodebuild docc --platform "${usage_platform?}" --hosting-base-path "${usage_hosting_base_path}"'
+description = "Build the DocC documentation of every library into ./public (macOS)"
+usage = 'arg "[hosting_base_path]" help="Base path for static hosting (GitHub Pages: openpushhub-kit)" default=""'
+run = 'scripts/build-docs.sh "${usage_hosting_base_path}"'
 
 [tasks."documentation serve"]
 description = "Serve the generated documentation"
 usage = 'flag "--port <port>" help="Port to listen on" default="8000"'
 run = 'python3 -m http.server "${usage_port?}" -d public'
 
-[tasks."labels create"]
-description = "Create or update labels on GitLab"
-run = """
-gitlab-cli labels create \
-  --project-id $GITLAB_PROJECT_ID \
-  --api-url $GITLAB_API_URL \
-  --access-token $GITLAB_API_TOKEN \
-  --force
-"""
-
-[tasks."docker login"]
-description = "Login to the GitLab container registry"
-run = "docker login registry.gitlab.com -u $GITLAB_API_USER -p $GITLAB_API_TOKEN"
-
 [tasks."test live"]
-description = "Run the live PushHub integration test (needs PUSHHUB_TEST_BASE_URL, PUSHHUB_TEST_APP_ID, PUSHHUB_TEST_CLIENT_KEY)"
+description = "Run the live OpenPushHub integration test (needs OPENPUSHHUB_TEST_BASE_URL, OPENPUSHHUB_TEST_APP_ID, OPENPUSHHUB_TEST_CLIENT_KEY)"
 run = "swift test --filter LiveIntegrationTests"
 
 [tasks."test live server"]
-description = "Run the live server SDK test (needs PUSHHUB_BASE_URL, PUSHHUB_APP_ID, PUSHHUB_SERVER_KEY, PUSHHUB_TEST_CLIENT_KEY, PUSHHUB_SERVER_LIVE_USER)"
+description = "Run the live server SDK test (needs OPENPUSHHUB_BASE_URL, OPENPUSHHUB_APP_ID, OPENPUSHHUB_SERVER_KEY, OPENPUSHHUB_TEST_CLIENT_KEY, OPENPUSHHUB_SERVER_LIVE_USER)"
 run = "swift test --filter ServerLiveIntegrationTests"
 
 [tasks.pushctl]

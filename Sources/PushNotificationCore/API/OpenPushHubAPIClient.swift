@@ -3,16 +3,17 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// The PushHub public device API (`/v1/devices`). Only client-key endpoints: the server key never reaches
+/// The OpenPushHub public device API (`/v1/devices`). Only client-key endpoints: the server key never reaches
 /// the app.
 ///
-/// ``PushHubHTTPClient`` is the URLSession implementation; inject a fake in tests.
-public protocol PushHubAPIClient: Sendable {
+/// ``OpenPushHubHTTPClient`` is the URLSession implementation; inject a fake in tests.
+public protocol OpenPushHubAPIClient: Sendable {
     /// `POST /v1/devices`: registers (upserts) the device.
     func registerDevice(_ registration: DeviceRegistration) async throws(PushNotificationError) -> PushDevice
 
     /// `PATCH /v1/devices/{token}`: attaches / detaches the user, refreshes metadata.
-    /// Throws a ``PushHubErrorCode/notFound`` server error when the token was never registered for the app.
+    /// Throws an ``OpenPushHubErrorCode/notFound`` server error when the token was never registered for the
+    /// app.
     func updateDevice(token: String, _ update: DeviceUpdate) async throws(PushNotificationError) -> PushDevice
 
     /// `DELETE /v1/devices/{token}`: the device stops receiving pushes.
@@ -26,7 +27,7 @@ public protocol PushHubAPIClient: Sendable {
     ) async throws(PushNotificationError) -> PushTestResult
 }
 
-extension PushHubAPIClient {
+extension OpenPushHubAPIClient {
     /// Sends a visible test notification.
     public func sendTestNotification(
         token: String,

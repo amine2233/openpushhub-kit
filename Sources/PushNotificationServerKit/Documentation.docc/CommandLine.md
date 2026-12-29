@@ -7,8 +7,8 @@ same configuration, same types, same errors.
 
 ```bash
 # Mintfile of a project (the user's convention): one line, then `mint bootstrap`
-ssh://git@gitlab.com/intech-consulting-app/swift-packages/push-notification-kit.git@1.0.0
-mint run push-notification-kit pushctl --help
+ssh://git@github.com/amine2233/openpushhub-kit.git@1.0.0
+mint run openpushhub-kit pushctl --help
 
 # Or from a checkout
 swift build -c release --product pushctl && cp "$(swift build -c release --show-bin-path)/pushctl" ~/.local/bin/
@@ -20,8 +20,8 @@ mise run "pushctl install"          # the same, from this repository
 Highest precedence first:
 
 1. `--base-url`, `--app-id`;
-2. the environment: `PUSHHUB_BASE_URL`, `PUSHHUB_APP_ID`, `PUSHHUB_SERVER_KEY`;
-3. `--env-file <path>` (default `$PUSHHUB_ENV_FILE`), a dotenv file with the same three names.
+2. the environment: `OPENPUSHHUB_BASE_URL`, `OPENPUSHHUB_APP_ID`, `OPENPUSHHUB_SERVER_KEY`;
+3. `--env-file <path>` (default `$OPENPUSHHUB_ENV_FILE`), a dotenv file with the same three names.
 
 The server key is **never** a flag value (it would land in the shell history and the process list): put it
 in the environment or the file, or pipe it with `--server-key-stdin` (which wins over the environment).
@@ -29,10 +29,10 @@ in the environment or the file, or pipe it with `--server-key-stdin` (which wins
 ```bash
 pushctl config check --env-file ~/secrets/my-app.env
 # Configuration
-#   base URL      https://pushhub.example.com:8445  (file ~/secrets/my-app.env)
+#   base URL      https://openpushhub.example.com:8445  (file ~/secrets/my-app.env)
 #   app id        838AFBB7-…                       (file ~/secrets/my-app.env)
 #   server key    sk_****abcd                      (file ~/secrets/my-app.env)
-# PushHub
+# OpenPushHub
 #   health        ok, version 0.1.0
 #   server key    accepted
 ```
@@ -51,7 +51,7 @@ pushctl config check [--json]
 
 With `--wait` (or `status --watch`) a progress line follows the push on standard error
 (`sending: ios 3 sent, 1 failed, 6 pending | android …`), then the summary goes to standard output. `--json`
-prints PushHub's Push object instead (and errors as `{"error":true,"reason":…,"code":…,"exitCode":…}` on
+prints OpenPushHub's Push object instead (and errors as `{"error":true,"reason":…,"code":…,"exitCode":…}` on
 standard error), for `jq`.
 
 ## Exit codes
@@ -65,7 +65,7 @@ standard error), for `jq`.
 | 64 | bad command line |
 | 65 | notification, data or target refused (locally or 422) |
 | 66 | unreadable env file or data file |
-| 69 | PushHub unreachable or failing (network, 5xx) |
+| 69 | OpenPushHub unreachable or failing (network, 5xx) |
 | 75 | rate limited |
 | 77 | server key refused (401 / 403) |
 | 78 | missing or invalid configuration (including a `pk_` client key) |
@@ -74,10 +74,10 @@ standard error), for `jq`.
 ## Examples
 
 ```bash
-export PUSHHUB_ENV_FILE=~/secrets/my-app.env
+export OPENPUSHHUB_ENV_FILE=~/secrets/my-app.env
 pushctl send --user u-123 --title "Order shipped" --body "On its way" --data '{"orderId":"1234"}' --wait
 pushctl send --all --title "Maintenance" --body "Tonight 22:00-23:00" --collapse-id maintenance
 pushctl send --user u-123 --background --data '{"kind":"refresh"}'     # silent push
 id=$(pushctl send --all --title Hi --json | jq -r .id) && pushctl cancel "$id"
-vault kv get -field=server_key secret/pushhub | pushctl config check --server-key-stdin
+vault kv get -field=server_key secret/openpushhub | pushctl config check --server-key-stdin
 ```

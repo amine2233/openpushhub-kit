@@ -14,7 +14,7 @@ struct ContentView: View {
                 silentSection
                 logSection
             }
-            .navigationTitle("PushHub")
+            .navigationTitle("OpenPushHub")
             .refreshable { await model.refresh() }
             .overlay(alignment: .top) {
                 if model.isBusy { ProgressView().padding(.top, 4) }
@@ -72,7 +72,7 @@ struct ContentView: View {
                 TestResultView(result: result)
             }
         } footer: {
-            Text("PushHub sends it right away and returns APNs' answer. 1 test per device every 10 s.")
+            Text("OpenPushHub sends it right away and returns APNs' answer. 1 test per device every 10 s.")
         }
     }
 
@@ -224,7 +224,7 @@ struct TestResultView: View {
                 )
                 if let reason = result.reason { Text("APNs reason: \(reason)") }
                 if let status = result.httpStatus { Text("APNs HTTP status: \(status)") }
-                if let error = result.error { Text("PushHub: \(error)") }
+                if let error = result.error { Text("OpenPushHub: \(error)") }
                 Text("Push \(result.pushID.uuidString)").textSelection(.enabled)
             }
             .font(.footnote)

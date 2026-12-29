@@ -50,8 +50,8 @@ struct PushNotificationsTests {
     @Test("configure works once; a second call is reported and ignored")
     func configureOnce() async throws {
         let (notifications, misuse) = makeInstance()
-        let first = FakePushHubAPIClient()
-        let second = FakePushHubAPIClient()
+        let first = FakeOpenPushHubAPIClient()
+        let second = FakeOpenPushHubAPIClient()
         #expect(notifications.configure(.fixture(), dependencies: .fake(client: first)))
         #expect(!notifications.configure(.fixture(appID: UUID()), dependencies: .fake(client: second)))
 
@@ -78,7 +78,7 @@ struct PushNotificationsTests {
     @Test("concurrent use from many tasks is safe")
     func concurrentAccess() async throws {
         let (notifications, _) = makeInstance()
-        let client = FakePushHubAPIClient()
+        let client = FakeOpenPushHubAPIClient()
         notifications.configure(.fixture(), dependencies: .fake(client: client))
         try await withThrowingTaskGroup(of: Void.self) { group in
             for index in 0 ..< 100 {

@@ -1,37 +1,37 @@
 import Foundation
 
-/// Where and as which PushHub app a backend sends pushes.
+/// Where and as which OpenPushHub app a backend sends pushes.
 ///
-/// - ``baseURL``: PushHub's **public** API (the `/v1` listener), for example
-/// `https://pushhub.example.com:8445`.
+/// - ``baseURL``: OpenPushHub's **public** API (the `/v1` listener), for example
+/// `https://openpushhub.example.com:8445`.
 ///   A trailing `/` or `/v1` is ignored.
-/// - ``appID``: the PushHub app UUID (admin, Apps).
+/// - ``appID``: the OpenPushHub app UUID (admin, Apps).
 /// - the **server key** (`sk_…`): secret, it sends pushes to every device of the app. Shown once when the
 ///   app is created or its server key is rotated. Keep it in your secret store; it is never logged:
 ///   ``description`` and `dump` only show ``serverKeyHint``.
 ///
 /// ```swift
-/// let configuration = try PushHubServerConfiguration.fromEnvironment()   // PUSHHUB_BASE_URL,
-/// PUSHHUB_APP_ID, PUSHHUB_SERVER_KEY
+/// let configuration = try OpenPushHubServerConfiguration.fromEnvironment()   // OPENPUSHHUB_BASE_URL,
+/// OPENPUSHHUB_APP_ID, OPENPUSHHUB_SERVER_KEY
 /// ```
-public struct PushHubServerConfiguration: Sendable, Hashable {
+public struct OpenPushHubServerConfiguration: Sendable, Hashable {
     /// Environment variable of ``baseURL``.
-    public static let baseURLVariable = "PUSHHUB_BASE_URL"
+    public static let baseURLVariable = "OPENPUSHHUB_BASE_URL"
     /// Environment variable of ``appID``.
-    public static let appIDVariable = "PUSHHUB_APP_ID"
+    public static let appIDVariable = "OPENPUSHHUB_APP_ID"
     /// Environment variable of the server key.
-    public static let serverKeyVariable = "PUSHHUB_SERVER_KEY"
+    public static let serverKeyVariable = "OPENPUSHHUB_SERVER_KEY"
 
-    /// Base URL of PushHub's public API, without trailing `/` or `/v1`.
+    /// Base URL of OpenPushHub's public API, without trailing `/` or `/v1`.
     public let baseURL: URL
-    /// The PushHub app identifier.
+    /// The OpenPushHub app identifier.
     public let appID: UUID
     /// The server key. Package-internal so that it cannot be printed by accident.
     package let serverKey: String
     /// Timeout of every HTTP request, in seconds.
     public var requestTimeout: TimeInterval = 30
 
-    /// The masked server key, `sk_****` and its last 4 characters (the hint shown in the PushHub admin).
+    /// The masked server key, `sk_****` and its last 4 characters (the hint shown in the OpenPushHub admin).
     public var serverKeyHint: String {
         "sk_****\(serverKey.suffix(4))"
     }
@@ -39,14 +39,14 @@ public struct PushHubServerConfiguration: Sendable, Hashable {
     /// Creates a validated configuration.
     ///
     /// - Parameters:
-    ///   - baseURL: Base URL of PushHub's public API. `https` is required; `http` is accepted for
+    ///   - baseURL: Base URL of OpenPushHub's public API. `https` is required; `http` is accepted for
     ///     `localhost`, `127.0.0.1` and `::1` only.
-    ///   - appID: The PushHub app UUID.
+    ///   - appID: The OpenPushHub app UUID.
     ///   - serverKey: The server key, `sk_…`. A client key (`pk_…`) is rejected with
-    ///     ``PushHubServerConfigurationError/clientKeyNotAllowed``.
-    /// - Throws: ``PushHubServerConfigurationError``.
-    public init(baseURL: URL, appID: UUID, serverKey: String) throws(PushHubServerConfigurationError) {
-        switch PushHubWire.normalize(baseURL: baseURL, allowsInsecureLocalhost: true) {
+    ///     ``OpenPushHubServerConfigurationError/clientKeyNotAllowed``.
+    /// - Throws: ``OpenPushHubServerConfigurationError``.
+    public init(baseURL: URL, appID: UUID, serverKey: String) throws(OpenPushHubServerConfigurationError) {
+        switch OpenPushHubWire.normalize(baseURL: baseURL, allowsInsecureLocalhost: true) {
         case let .success(url):
             self.baseURL = url
         case .failure(.insecure):
@@ -61,11 +61,15 @@ public struct PushHubServerConfiguration: Sendable, Hashable {
     /// Creates a validated configuration from text values (environment, secret store…).
     ///
     /// - Parameters:
-    ///   - baseURL: Base URL of PushHub's public API.
-    ///   - appID: The PushHub app UUID as text.
+    ///   - baseURL: Base URL of OpenPushHub's public API.
+    ///   - appID: The OpenPushHub app UUID as text.
     ///   - serverKey: The server key, `sk_…`.
-    /// - Throws: ``PushHubServerConfigurationError``.
-    public init(baseURL: String, appID: String, serverKey: String) throws(PushHubServerConfigurationError) {
+    /// - Throws: ``OpenPushHubServerConfigurationError``.
+    public init(
+        baseURL: String,
+        appID: String,
+        serverKey: String
+    ) throws(OpenPushHubServerConfigurationError) {
         let urlText = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: urlText) else { throw .invalidBaseURL(urlText) }
 
@@ -78,36 +82,49 @@ public struct PushHubServerConfiguration: Sendable, Hashable {
     /// Reads ``baseURLVariable``, ``appIDVariable`` and ``serverKeyVariable`` from the environment.
     ///
     /// - Parameter environment: The variables, the process environment by default.
-    /// - Throws: ``PushHubServerConfigurationError``, ``PushHubServerConfigurationError/missingValue(name:)``
+    /// - Throws: ``OpenPushHubServerConfigurationError``,
+    /// ``OpenPushHubServerConfigurationError/missingValue(name:)``
     ///   naming the first missing variable.
     public static func fromEnvironment(
         _ environment: [String: String] = ProcessInfo.processInfo.environment
-    ) throws(PushHubServerConfigurationError) -> PushHubServerConfiguration {
-        func value(_ name: String) throws(PushHubServerConfigurationError) -> String {
-            guard let raw = environment[name]?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !raw.isEmpty else {
-                throw .missingValue(name: name)
+    ) throws(OpenPushHubServerConfigurationError) -> OpenPushHubServerConfiguration {
+        func value(_ name: String) throws(OpenPushHubServerConfigurationError) -> String {
+            for candidate in [name, legacyVariable(for: name)] {
+                if let raw = environment[candidate]?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !raw.isEmpty {
+                    return raw
+                }
             }
-
-            return raw
+            throw .missingValue(name: name)
         }
-        return try PushHubServerConfiguration(
+        return try OpenPushHubServerConfiguration(
             baseURL: value(baseURLVariable),
             appID: value(appIDVariable),
             serverKey: value(serverKeyVariable)
         )
     }
 
-    /// Reads the three variables from an environment file (see ``PushHubEnvironmentFile``).
+    /// The deprecated pre-rename name of an `OPENPUSHHUB_…` variable (`OPENPUSHHUB_X` → `PUSHHUB_X`).
     ///
-    /// - Parameter path: The file, for example `~/secrets/my-app.env` (keep it `chmod 600`, out of the repo).
-    /// - Throws: ``PushHubServerConfigurationError``.
-    public static func fromEnvironmentFile(_ path: String) throws(PushHubServerConfigurationError)
-        -> PushHubServerConfiguration {
-        try fromEnvironment(PushHubEnvironmentFile.load(path: path))
+    /// ``fromEnvironment(_:)`` and `pushctl` still read it when the new variable is unset. Rename your
+    /// variables: the fallback will be removed in a future major version.
+    ///
+    /// - Parameter variable: An `OPENPUSHHUB_…` variable name.
+    /// - Returns: The legacy name, or `variable` unchanged when it has no `OPEN` prefix.
+    public static func legacyVariable(for variable: String) -> String {
+        variable.hasPrefix("OPENPUSHHUB_") ? String(variable.dropFirst(4)) : variable
     }
 
-    static func validate(serverKey: String) throws(PushHubServerConfigurationError) -> String {
+    /// Reads the three variables from an environment file (see ``OpenPushHubEnvironmentFile``).
+    ///
+    /// - Parameter path: The file, for example `~/secrets/my-app.env` (keep it `chmod 600`, out of the repo).
+    /// - Throws: ``OpenPushHubServerConfigurationError``.
+    public static func fromEnvironmentFile(_ path: String) throws(OpenPushHubServerConfigurationError)
+        -> OpenPushHubServerConfiguration {
+        try fromEnvironment(OpenPushHubEnvironmentFile.load(path: path))
+    }
+
+    static func validate(serverKey: String) throws(OpenPushHubServerConfigurationError) -> String {
         let key = serverKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.hasPrefix("pk_") { throw .clientKeyNotAllowed }
         let body = key.dropFirst(3)
@@ -121,11 +138,11 @@ public struct PushHubServerConfiguration: Sendable, Hashable {
     }
 }
 
-extension PushHubServerConfiguration: CustomStringConvertible, CustomDebugStringConvertible,
+extension OpenPushHubServerConfiguration: CustomStringConvertible, CustomDebugStringConvertible,
     CustomReflectable {
     /// A description safe to log: the server key is masked.
     public var description: String {
-        "PushHubServerConfiguration(baseURL: \(baseURL.absoluteString), appID: \(appID.uuidString), "
+        "OpenPushHubServerConfiguration(baseURL: \(baseURL.absoluteString), appID: \(appID.uuidString), "
             + "serverKey: \(serverKeyHint))"
     }
 

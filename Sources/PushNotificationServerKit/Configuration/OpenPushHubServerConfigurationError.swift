@@ -1,8 +1,9 @@
 import Foundation
 
-/// Why a ``PushHubServerConfiguration`` was refused. Descriptions never contain the key.
-public enum PushHubServerConfigurationError: Error, Sendable, Hashable, LocalizedError {
-    /// A value is missing or empty; `name` is the environment variable (for example `PUSHHUB_SERVER_KEY`).
+/// Why an ``OpenPushHubServerConfiguration`` was refused. Descriptions never contain the key.
+public enum OpenPushHubServerConfigurationError: Error, Sendable, Hashable, LocalizedError {
+    /// A value is missing or empty; `name` is the environment variable (for example
+    /// `OPENPUSHHUB_SERVER_KEY`).
     case missingValue(name: String)
     /// The base URL is not an absolute `https` URL without query, fragment or credentials.
     case invalidBaseURL(String)
@@ -23,17 +24,18 @@ public enum PushHubServerConfigurationError: Error, Sendable, Hashable, Localize
     public var errorDescription: String? {
         switch self {
         case let .missingValue(name):
-            "Missing PushHub configuration value \(name)."
+            "Missing OpenPushHub configuration value \(name)."
         case let .invalidBaseURL(url):
-            "Invalid PushHub base URL \(url): expected an absolute https URL such as https://pushhub.example.com."
+            "Invalid OpenPushHub base URL \(url): expected an absolute https URL such as "
+                + "https://openpushhub.example.com."
         case let .insecureBaseURL(url):
-            "Insecure PushHub base URL \(url): https is required (http only for localhost)."
+            "Insecure OpenPushHub base URL \(url): https is required (http only for localhost)."
         case let .invalidAppID(value):
-            "Invalid PushHub app id \(value): expected a UUID."
+            "Invalid OpenPushHub app id \(value): expected a UUID."
         case .invalidServerKey:
-            "Invalid PushHub server key: expected the app's secret server key (sk_…)."
+            "Invalid OpenPushHub server key: expected the app's secret server key (sk_…)."
         case .clientKeyNotAllowed:
-            "A PushHub client key (pk_…) was given: sending pushes needs the app's server key (sk_…), "
+            "An OpenPushHub client key (pk_…) was given: sending pushes needs the app's server key (sk_…), "
                 + "shown once when the app is created or its server key is rotated."
         case let .unreadableEnvironmentFile(path, reason):
             "Cannot read the environment file \(path): \(reason)"

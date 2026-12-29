@@ -8,7 +8,7 @@ enum ValueSource: Equatable, CustomStringConvertible {
     case flag(String)
     /// An environment variable.
     case environment(String)
-    /// An environment file (`--env-file` or `PUSHHUB_ENV_FILE`).
+    /// An environment file (`--env-file` or `OPENPUSHHUB_ENV_FILE`).
     case file(String)
     /// `--server-key-stdin`.
     case standardInput
@@ -16,40 +16,47 @@ enum ValueSource: Equatable, CustomStringConvertible {
     var description: String {
         switch self {
         case let .flag(name): "flag \(name)"
-        case let .environment(name): "environment \(name)"
+        case let .environment(name): "environment \(name)\(Self.deprecationNote(name))"
         case let .file(path): "file \(path)"
         case .standardInput: "standard input"
         }
+    }
+
+    private static func deprecationNote(_ name: String) -> String {
+        name.hasPrefix("PUSHHUB_") ? " (deprecated, use OPEN\(name))" : ""
     }
 }
 
 /// The configuration and where each value came from.
 struct ResolvedConfiguration {
-    var configuration: PushHubServerConfiguration
+    var configuration: OpenPushHubServerConfiguration
     var baseURLSource: ValueSource
     var appIDSource: ValueSource
     var serverKeySource: ValueSource
 }
 
-/// The options shared by every command that talks to PushHub.
+/// The options shared by every command that talks to OpenPushHub.
 ///
 /// Precedence: flags, then the environment, then the environment file. The server key is never a flag
 /// value (it would land in the shell history): environment, environment file or `--server-key-stdin`.
 struct ConnectionOptions: ParsableArguments {
     /// Environment variable naming a default environment file.
-    static let envFileVariable = "PUSHHUB_ENV_FILE"
+    static let envFileVariable = "OPENPUSHHUB_ENV_FILE"
 
-    @Option(name: .customLong("base-url"), help: "PushHub public API base URL. Default: $PUSHHUB_BASE_URL.")
+    @Option(
+        name: .customLong("base-url"),
+        help: "OpenPushHub public API base URL. Default: $OPENPUSHHUB_BASE_URL."
+    )
     var baseURL: String?
 
-    @Option(name: .customLong("app-id"), help: "PushHub app UUID. Default: $PUSHHUB_APP_ID.")
+    @Option(name: .customLong("app-id"), help: "OpenPushHub app UUID. Default: $OPENPUSHHUB_APP_ID.")
     var appID: String?
 
     @Option(
         name: .customLong("env-file"),
         help: ArgumentHelp(
-            "File defining PUSHHUB_BASE_URL, PUSHHUB_APP_ID and PUSHHUB_SERVER_KEY (lowest precedence).",
-            discussion: "Default: $PUSHHUB_ENV_FILE.",
+            "File defining OPENPUSHHUB_BASE_URL, OPENPUSHHUB_APP_ID and OPENPUSHHUB_SERVER_KEY (lowest precedence).",
+            discussion: "Default: $OPENPUSHHUB_ENV_FILE. The deprecated PUSHHUB_* names are still read as a fallback.",
             valueName: "path"
         )
     )
@@ -63,69 +70,92 @@ struct ConnectionOptions: ParsableArguments {
 
     /// Resolves the configuration.
     ///
-    /// - Throws: ``PushHubServerConfigurationError``.
+    /// - Throws: ``OpenPushHubServerConfigurationError``.
     func resolve(in context: PushCtlContext) throws -> ResolvedConfiguration {
         let environment = context.environment
         let filePath = envFile ?? nonEmpty(environment[Self.envFileVariable])
-        let fileValues = try filePath.map { path throws(PushHubServerConfigurationError) in
-            try PushHubEnvironmentFile.load(path: path)
+            ?? nonEmpty(environment[OpenPushHubServerConfiguration.legacyVariable(for: Self.envFileVariable)])
+        let fileValues = try filePath.map { path throws(OpenPushHubServerConfigurationError) in
+            try OpenPushHubEnvironmentFile.load(path: path)
         } ?? [:]
 
-        func lookup(
-            flag: String?,
-            flagName: String,
-            variable: String
-        ) throws(PushHubServerConfigurationError) -> (String, ValueSource) {
-            if let flag = nonEmpty(flag) { return (flag, .flag(flagName)) }
-            if let value = nonEmpty(environment[variable]) { return (value, .environment(variable)) }
-            if let filePath, let value = nonEmpty(fileValues[variable]) { return (value, .file(filePath)) }
-            throw .missingValue(name: variable)
-        }
-
-        let (baseURL, baseURLSource) = try lookup(
-            flag: baseURL,
-            flagName: "--base-url",
-            variable: PushHubServerConfiguration.baseURLVariable
+        let file = filePath.map { (path: $0, values: fileValues) }
+        let (baseURL, baseURLSource) = try Self.lookup(
+            flag: nonEmpty(baseURL).map { ($0, "--base-url") },
+            variable: OpenPushHubServerConfiguration.baseURLVariable,
+            environment: environment,
+            file: file
         )
-        let (appID, appIDSource) = try lookup(
-            flag: appID,
-            flagName: "--app-id",
-            variable: PushHubServerConfiguration.appIDVariable
+        let (appID, appIDSource) = try Self.lookup(
+            flag: nonEmpty(appID).map { ($0, "--app-id") },
+            variable: OpenPushHubServerConfiguration.appIDVariable,
+            environment: environment,
+            file: file
         )
         let serverKey: String
         let serverKeySource: ValueSource
         if serverKeyFromStandardInput {
             guard let line = nonEmpty(context.readStandardInputLine()) else {
-                throw PushHubServerConfigurationError.missingValue(name: "server key on standard input")
+                throw OpenPushHubServerConfigurationError.missingValue(name: "server key on standard input")
             }
 
             (serverKey, serverKeySource) = (line, .standardInput)
         } else {
-            (serverKey, serverKeySource) = try lookup(
+            (serverKey, serverKeySource) = try Self.lookup(
                 flag: nil,
-                flagName: "",
-                variable: PushHubServerConfiguration.serverKeyVariable
+                variable: OpenPushHubServerConfiguration.serverKeyVariable,
+                environment: environment,
+                file: file
             )
         }
         return try ResolvedConfiguration(
-            configuration: PushHubServerConfiguration(baseURL: baseURL, appID: appID, serverKey: serverKey),
+            configuration: OpenPushHubServerConfiguration(
+                baseURL: baseURL,
+                appID: appID,
+                serverKey: serverKey
+            ),
             baseURLSource: baseURLSource,
             appIDSource: appIDSource,
             serverKeySource: serverKeySource
         )
     }
 
-    private func nonEmpty(_ value: String?) -> String? {
+    /// A flag, then the environment, then the file; in each source the deprecated `PUSHHUB_…` name is read
+    /// after the new one.
+    private static func lookup(
+        flag: (value: String, name: String)?,
+        variable: String,
+        environment: [String: String],
+        file: (path: String, values: [String: String])?
+    ) throws(OpenPushHubServerConfigurationError) -> (String, ValueSource) {
+        if let flag { return (flag.value, .flag(flag.name)) }
+        let names = [variable, OpenPushHubServerConfiguration.legacyVariable(for: variable)]
+        for name in names {
+            if let value = trimmed(environment[name]) { return (value, .environment(name)) }
+        }
+        if let file {
+            for name in names {
+                if let value = trimmed(file.values[name]) { return (value, .file(file.path)) }
+            }
+        }
+        throw .missingValue(name: variable)
+    }
+
+    private static func trimmed(_ value: String?) -> String? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
             return nil
         }
 
         return trimmed
     }
+
+    private func nonEmpty(_ value: String?) -> String? {
+        Self.trimmed(value)
+    }
 }
 
 /// `--json`.
 struct OutputOptions: ParsableArguments {
-    @Flag(name: .long, help: "Print JSON (the PushHub Push object) instead of text, for scripts.")
+    @Flag(name: .long, help: "Print JSON (the OpenPushHub Push object) instead of text, for scripts.")
     var json = false
 }

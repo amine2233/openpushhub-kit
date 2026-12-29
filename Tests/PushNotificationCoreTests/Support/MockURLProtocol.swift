@@ -44,7 +44,7 @@ final class MockURLProtocol: URLProtocol {
 
     /// Registers a handler for a fresh host and returns that host's base URL.
     static func register(_ handler: @escaping Handler) -> URL {
-        let host = "pushhub-\(UUID().uuidString.lowercased()).test"
+        let host = "openpushhub-\(UUID().uuidString.lowercased()).test"
         handlers.withLock { $0[host] = handler }
         return URL(string: "https://\(host)")!
     }
@@ -167,11 +167,11 @@ enum Fixtures {
         return #"{"error":true,"reason":"\#(reason)","code":"\#(code)"}"#
     }
 
-    static func client(baseURL: URL) -> PushHubHTTPClient {
+    static func client(baseURL: URL) -> OpenPushHubHTTPClient {
         let configuration = try! PushNotificationConfiguration(
             baseURL: baseURL, appID: appID, clientKey: "pk_TestClientKey0123456789abcdefgh"
         )
-        return PushHubHTTPClient(
+        return OpenPushHubHTTPClient(
             configuration: configuration,
             transport: URLSessionHTTPTransport(session: MockURLProtocol.session())
         )

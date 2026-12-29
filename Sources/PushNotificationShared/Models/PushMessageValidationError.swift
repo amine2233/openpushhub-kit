@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why a ``PushMessage`` or a ``PushTarget`` would be refused by PushHub. Checked before any request.
+/// Why a ``PushMessage`` or a ``PushTarget`` would be refused by OpenPushHub. Checked before any request.
 public enum PushMessageValidationError: Error, Sendable, Hashable, LocalizedError {
     /// An alert needs a title or a body.
     case missingText
@@ -16,7 +16,7 @@ public enum PushMessageValidationError: Error, Sendable, Hashable, LocalizedErro
     case collapseIDTooLong(bytes: Int)
     /// The image URL is not an `http(s)` URL.
     case invalidImageURL(String)
-    /// A custom data key PushHub uses itself (`aps`, `image-url`).
+    /// A custom data key OpenPushHub uses itself (`aps`, `image-url`).
     case reservedDataKey(String)
     /// The custom data did not encode to a JSON object (a struct or a dictionary).
     case dataNotAnObject
@@ -49,7 +49,7 @@ public enum PushMessageValidationError: Error, Sendable, Hashable, LocalizedErro
         case let .invalidImageURL(url):
             "The image URL must be an http(s) URL (got \(url))."
         case let .reservedDataKey(key):
-            "The custom data key \"\(key)\" is reserved by PushHub; rename it."
+            "The custom data key \"\(key)\" is reserved by OpenPushHub; rename it."
         case .dataNotAnObject:
             "The custom data must encode to a JSON object (a struct or a [String: …] dictionary)."
         case let .dataEncodingFailed(message):

@@ -3,15 +3,16 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// ``PushHubAPIClient`` speaking HTTP to PushHub's public API.
+/// ``OpenPushHubAPIClient`` speaking HTTP to OpenPushHub's public API.
 ///
-/// Every request carries `X-PushHub-Client-Key` (identifies the app) and `X-PushHub-App-Id` (the app UUID,
+/// Every request carries `X-OpenPushHub-Client-Key` (identifies the app) and `X-OpenPushHub-App-Id` (the app
+/// UUID,
 /// for a future server-side consistency check).
-public struct PushHubHTTPClient: PushHubAPIClient {
+public struct OpenPushHubHTTPClient: OpenPushHubAPIClient {
     /// Name of the client key header.
-    public static let clientKeyHeader = "X-PushHub-Client-Key"
+    public static let clientKeyHeader = "X-OpenPushHub-Client-Key"
     /// Name of the app id header.
-    public static let appIDHeader = "X-PushHub-App-Id"
+    public static let appIDHeader = "X-OpenPushHub-App-Id"
 
     private let configuration: PushNotificationConfiguration
     private let transport: any HTTPTransport
@@ -29,7 +30,7 @@ public struct PushHubHTTPClient: PushHubAPIClient {
         self.transport = transport
     }
 
-    // MARK: - PushHubAPIClient
+    // MARK: - OpenPushHubAPIClient
 
     public func registerDevice(_ registration: DeviceRegistration) async throws(PushNotificationError)
         -> PushDevice {
@@ -115,7 +116,7 @@ public struct PushHubHTTPClient: PushHubAPIClient {
     // MARK: - Response mapping
 
     static func mapError(_ response: HTTPResponse) -> PushNotificationError {
-        let apiError = PushHubWire.apiError(from: response)
+        let apiError = OpenPushHubWire.apiError(from: response)
         if response.statusCode == 429 || apiError.code == .rateLimited {
             return .rateLimited(retryAfter: apiError.retryAfter)
         }
@@ -134,11 +135,11 @@ public struct PushHubHTTPClient: PushHubAPIClient {
     }
 
     static var encoder: JSONEncoder {
-        PushHubWire.makeEncoder()
+        OpenPushHubWire.makeEncoder()
     }
 
     static var decoder: JSONDecoder {
-        PushHubWire.makeDecoder()
+        OpenPushHubWire.makeDecoder()
     }
 }
 

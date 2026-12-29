@@ -1,16 +1,18 @@
 import Foundation
 
-/// How ``PushHubServerClient`` retries transient failures.
+/// How ``OpenPushHubServerClient`` retries transient failures.
 ///
-/// - `GET` (status) and `DELETE` (cancel, idempotent on PushHub): network errors, 429 and 5xx.
-/// - `POST /v1/pushes` (send): only failures where PushHub **cannot** have stored the push: 429, and
+/// - `GET` (status) and `DELETE` (cancel, idempotent on OpenPushHub): network errors, 429 and 5xx.
+/// - `POST /v1/pushes` (send): only failures where OpenPushHub **cannot** have stored the push: 429, and
 ///   network errors before the request was sent (DNS, connection refused, TLS). A timeout or a 5xx after the
-///   request left is **not** retried: PushHub does not deduplicate on `Idempotency-Key` yet, so a retry could
-///   notify the users twice. Check ``PushHubServerAPIClient/status(of:)`` or retry yourself.
+///   request left is **not** retried: OpenPushHub does not deduplicate on `Idempotency-Key` yet, so a retry
+/// could
+///   notify the users twice. Check ``OpenPushHubServerAPIClient/status(of:)`` or retry yourself.
 ///
 /// The delay doubles after each attempt (``initialDelay`` × ``multiplier``ⁿ, capped at ``maxDelay``); a
-/// `Retry-After` from PushHub wins when it is not longer than ``maxDelay``, otherwise the error is thrown.
-public struct PushHubServerRetryPolicy: Sendable, Hashable {
+/// `Retry-After` from OpenPushHub wins when it is not longer than ``maxDelay``, otherwise the error is
+/// thrown.
+public struct OpenPushHubServerRetryPolicy: Sendable, Hashable {
     /// Total attempts, including the first one. `1` disables retries.
     public var maxAttempts: Int
     /// Delay before the second attempt.
@@ -34,12 +36,12 @@ public struct PushHubServerRetryPolicy: Sendable, Hashable {
     }
 
     /// 3 attempts, 0.5 s then 1 s.
-    public static let `default` = PushHubServerRetryPolicy()
+    public static let `default` = OpenPushHubServerRetryPolicy()
     /// A single attempt.
-    public static let none = PushHubServerRetryPolicy(maxAttempts: 1)
+    public static let none = OpenPushHubServerRetryPolicy(maxAttempts: 1)
 
     /// The delay before attempt `attempt + 1` (`attempt` starts at 1), `nil` when the error must be thrown.
-    func delay(after attempt: Int, for error: PushHubServerError, isIdempotent: Bool) -> Duration? {
+    func delay(after attempt: Int, for error: OpenPushHubServerError, isIdempotent: Bool) -> Duration? {
         guard attempt < maxAttempts, error.isTransient else { return nil }
 
         if !isIdempotent {

@@ -1,17 +1,17 @@
 # ``PushNotificationCore``
 
-The platform-independent core of the PushHub client SDK: configuration, the device / user policy and the
-PushHub HTTP client.
+The platform-independent core of the OpenPushHub client SDK: configuration, the device / user policy and the
+OpenPushHub HTTP client.
 
 ## Overview
 
 ``PushNotifications`` is the single entry point. It is configured once with a
-``PushNotificationConfiguration`` (PushHub base URL, app id, client key) and
+``PushNotificationConfiguration`` (OpenPushHub base URL, app id, client key) and
 ``PushNotificationDependencies``, then forwards every call to a ``PushNotificationService``.
 
 Every dependency is a protocol, so each one can be replaced or faked:
 
-- ``PushHubAPIClient`` — ``PushHubHTTPClient`` over an `HTTPTransport` (`URLSessionHTTPTransport`).
+- ``OpenPushHubAPIClient`` — ``OpenPushHubHTTPClient`` over an `HTTPTransport` (`URLSessionHTTPTransport`).
 - ``PushTokenStore`` — ``UserDefaultsPushTokenStore``.
 - ``APNsEnvironmentProviding`` — ``ProvisioningProfileAPNsEnvironmentProvider``.
 - ``DeviceContextProviding`` — ``SystemDeviceContextProvider``.
@@ -38,7 +38,7 @@ pushes to any device: it stays on the app backend. The configuration refuses it
 
 `import PushNotificationCore` re-exports PushNotificationShared: the received payload
 (`PushNotificationPayload` and its `decode(_:)` for typed custom data), `PushPayloadValue`, `PushStatus`,
-`PushDeliveryStatus`, the error envelope (`PushHubAPIError`, `PushHubErrorCode`) and the HTTP transport
+`PushDeliveryStatus`, the error envelope (`OpenPushHubAPIError`, `OpenPushHubErrorCode`) and the HTTP transport
 (`HTTPTransport`, `URLSessionHTTPTransport`). The same types are used by PushNotificationServerKit, so a
 `Codable` value sent by the backend decodes as is in the app.
 
@@ -58,10 +58,10 @@ pushes to any device: it stays on the app backend. The configuration refuses it
 - ``PushRegistrationEvent``
 - ``RetryPolicy``
 
-### PushHub API
+### OpenPushHub API
 
-- ``PushHubAPIClient``
-- ``PushHubHTTPClient``
+- ``OpenPushHubAPIClient``
+- ``OpenPushHubHTTPClient``
 - ``DeviceRegistration``
 - ``DeviceUpdate``
 - ``PushDevice``
