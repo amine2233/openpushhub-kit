@@ -1,0 +1,83 @@
+name: PushNotificationSample
+options:
+  bundleIdPrefix: fr.intech-consulting
+  indentWidth: 4
+  tabWidth: 4
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  PushNotificationKit:
+    path: ../..
+settings:
+  base:
+    DEVELOPMENT_TEAM: FBZ344S5M3
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: 1
+targets:
+  PushNotificationSample:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - "*.entitlements"
+          - Info.plist
+    configFiles:
+      Debug: Config/PushHub.xcconfig
+      Release: Config/PushHub.xcconfig
+    dependencies:
+      - package: PushNotificationKit
+        product: PushNotificationKit
+      - target: NotificationService
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: PushNotificationSample
+        PRODUCT_BUNDLE_IDENTIFIER: fr.intech-consulting.sample-app.push-notification
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Push Sample
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_PREVIEWS: YES
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: App/PushNotificationSample.Debug.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: App/PushNotificationSample.Release.entitlements
+  NotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NotificationService
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: PushNotificationKit
+        product: PushNotificationServiceExtensionKit
+    settings:
+      base:
+        PRODUCT_NAME: NotificationService
+        PRODUCT_BUNDLE_IDENTIFIER: fr.intech-consulting.sample-app.push-notification.NotificationService
+        INFOPLIST_FILE: NotificationService/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: NotificationService
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+schemes:
+  PushNotificationSample:
+    build:
+      targets:
+        PushNotificationSample: all
+        NotificationService: all
+    run:
+      config: Debug
+    archive:
+      config: Release

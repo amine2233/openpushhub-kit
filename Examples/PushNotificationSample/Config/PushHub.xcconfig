@@ -1,0 +1,13 @@
+// PushHub configuration of the sample app, injected into Info.plist (PushHubBaseURL, PushHubAppID,
+// PushHubClientKey) and read by `PushNotifications.configure()`.
+//
+// Put the real values in PushHub.local.xcconfig (git-ignored), copied from PushHub.local.xcconfig.example.
+// Only the CLIENT key (pk_...) belongs here: the server key (sk_...) stays on the backend.
+//
+// In an xcconfig, `//` starts a comment: write URLs as https:/$()/host:port.
+
+PUSHHUB_BASE_URL =
+PUSHHUB_APP_ID =
+PUSHHUB_CLIENT_KEY =
+
+#include? "PushHub.local.xcconfig"

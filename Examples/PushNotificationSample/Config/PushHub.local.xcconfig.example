@@ -1,0 +1,6 @@
+// Copy to PushHub.local.xcconfig (git-ignored) and fill in. Values are in the PushHub admin, Apps.
+// Never put the server key (sk_...) here.
+
+PUSHHUB_BASE_URL = https:/$()/pushhub.example.ts.net:8445
+PUSHHUB_APP_ID = 00000000-0000-0000-0000-000000000000
+PUSHHUB_CLIENT_KEY = pk_replace_me
