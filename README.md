@@ -199,3 +199,9 @@ PushNotifications.configure(.fixture(), dependencies: .fake(client: client))
 mise run "documentation build"
 mise run "documentation serve"
 ```
+
+## Releasing
+
+Releases are manual. Every push to `main` runs the tests; nothing is published automatically.
+To release, open the latest `main` pipeline in GitLab and start the `swiftspm-semantic-release` job:
+semantic-release computes the version from the Conventional Commits, tags it and updates `CHANGELOG.md`.

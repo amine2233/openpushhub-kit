@@ -8,8 +8,10 @@ include:
   # variant template
   - component: $CI_SERVER_FQDN/intech-consulting-app/dev-tools/swift-spm/gitlab-ci-spm-semantic-release@1.11
     inputs:
-      disable-release: false # ⚠ this is only an example
-      enable-changelog: true # ⚠ this is only an example
+      disable-release: false
+      enable-changelog: true
+      # Releases are manual: run the `swiftspm-semantic-release` job by hand on a main pipeline.
+      enable-auto-release: false
   - component: $CI_SERVER_FQDN/intech-consulting-app/dev-tools/swift-spm/gitlab-ci-spm-vault@1.11
     inputs:
       vault-git-clone-token: $GITLAB_GIT_CLONE_TOKEN_READ # ⚠ this is only an example
