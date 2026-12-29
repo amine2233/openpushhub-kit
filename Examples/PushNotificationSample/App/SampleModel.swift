@@ -31,6 +31,8 @@ final class SampleModel {
     var lastError: String?
     var isBusy = false
     var log: [LogEntry] = []
+    var silentLog: [SilentPushLog.Entry] = []
+    var silentTestResult: PushTestResult?
 
     private var started = false
 
@@ -65,6 +67,12 @@ final class SampleModel {
             }
         }
         Task { [weak self] in
+            // Silent pushes received while the app runs; the handler set in the App already recorded them.
+            for await _ in PushNotifications.shared.backgroundNotifications {
+                self?.silentLog = SilentPushLog.entries()
+            }
+        }
+        Task { [weak self] in
             for await event in PushNotifications.shared.registrationEvents {
                 guard let self else { return }
 
@@ -93,6 +101,7 @@ final class SampleModel {
     func refresh() async {
         permission = try? await PushNotifications.shared.authorizationStatus()
         state = try? await PushNotifications.shared.currentState()
+        silentLog = SilentPushLog.entries()
         if userIdField.isEmpty, let user = state?.userId { userIdField = user }
     }
 
@@ -151,6 +160,34 @@ final class SampleModel {
                 body: "Sent from the sample at \(Date().formatted(date: .omitted, time: .standard))"
             )
         }
+    }
+
+    /// Asks PushHub for a silent test push to this device (`POST /v1/devices/{token}/test` with
+    /// `background: true`). APNs' answer comes back at once; the push itself arrives through the background
+    /// handler set in the App (see the log), when iOS decides to deliver it.
+    func sendSilentTest() async {
+        silentTestResult = nil
+        await run {
+            self.silentTestResult = try await PushNotifications.shared.sendTestNotification(
+                background: true,
+                data: ["kind": .string("refresh"), "source": .string("sample")]
+            )
+        }
+    }
+
+    /// The same silent push from the machine holding the server key (backend path).
+    var silentPushCommand: String {
+        let target = state?.userId.map { "--user \($0)" } ?? "--user <userId>"
+        return #"pushctl send --env-file ~/Work/pushhub/secrets/sample-app.env --background \#(target) --data '{"kind":"refresh"}' --wait"#
+    }
+
+    func copySilentPushCommand() {
+        UIPasteboard.general.string = silentPushCommand
+    }
+
+    func clearSilentLog() {
+        SilentPushLog.clear()
+        silentLog = []
     }
 
     func copyToken() {

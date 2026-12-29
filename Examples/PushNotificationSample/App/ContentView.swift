@@ -11,6 +11,7 @@ struct ContentView: View {
                 testSection
                 actionsSection
                 userSection
+                silentSection
                 logSection
             }
             .navigationTitle("PushHub")
@@ -106,6 +107,53 @@ struct ContentView: View {
                 Task { await model.logout() }
             }
             .disabled(model.state?.userId == nil || model.isBusy)
+        }
+    }
+
+    private var silentSection: some View {
+        Section {
+            Button("Send me a silent push", systemImage: "moon.zzz") {
+                Task { await model.sendSilentTest() }
+            }
+            .disabled(!model.isRegistered || model.isBusy)
+            if let result = model.silentTestResult {
+                TestResultView(result: result)
+            }
+            if model.silentLog.isEmpty {
+                Text(
+                    "Background pushes received appear here, even those that arrived while the app was in the background."
+                )
+                .foregroundStyle(.secondary)
+            }
+            ForEach(model.silentLog) { entry in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(entry.wasInBackground ? "Background" : "Foreground").font(.caption.bold())
+                            .foregroundStyle(.indigo)
+                        Spacer()
+                        Text(entry.date, format: .dateTime.hour().minute().second()).font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(entry.data).font(.footnote.monospaced()).textSelection(.enabled)
+                    if let kind = entry.refreshKind {
+                        Text("Decoded RefreshPush(kind: \(kind))").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if !model.silentLog.isEmpty {
+                Button("Clear", systemImage: "trash", role: .destructive) { model.clearSilentLog() }
+            }
+        } header: {
+            Text("Silent push")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(
+                    "A silent test (no alert): APNs' answer shows above, the push itself lands in this log when iOS delivers it. iOS throttles background pushes (about 2-3 per hour), drops them after a force-quit, and needs Background Modes ▸ Remote notifications."
+                )
+                Button("Copy the backend command (pushctl)") { model.copySilentPushCommand() }
+                    .font(.footnote)
+            }
         }
     }
 
