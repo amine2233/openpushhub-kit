@@ -1,0 +1,18 @@
+.DS_Store
+.build/
+/Packages
+xcuserdata/
+DerivedData/
+.swiftpm/configuration/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.netrc
+.envrc
+junit.xml
+log.log
+public
+.openclaw/
+
+# Sample app: generated project and local PushHub values (client key)
+Examples/PushNotificationSample/*.xcodeproj
+Examples/PushNotificationSample/Config/PushHub.local.xcconfig
+*.env

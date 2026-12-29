@@ -1,0 +1,109 @@
+[tools]
+mint = "0.17.5"
+"github:executor-cli/executor" = "0.28.1"
+"github:executor-cli/gitlab-cli" = "2.0.0"
+
+[tool_alias]
+mint = "asdf:https://github.com/amine2233/asdf-mint.git"
+
+[env]
+MAIN_PACKAGE_SCHEME = "push-notification-kit"
+MAIN_LIBRARY_NAME = "PushNotificationKit"
+GITLAB_API_URL = "https://gitlab.com"
+GITLAB_PROJECT_ID = "90862951"
+
+[tasks.format]
+description = "Format sources"
+usage = 'arg "[path]" help="Path to format" default="."'
+run = 'executor format "${usage_path?}"'
+
+[tasks."check format"]
+description = "Fail if formatting changed anything"
+depends = ["format"]
+run = "git diff --exit-code"
+
+[tasks."check documentation"]
+description = "Lint documentation comments"
+usage = '''
+arg "[path]" help="Path to lint" default="./Sources"
+flag "--reporter <reporter>" help="Reporter to use" default="console"
+'''
+run = 'executor linting documentation "${usage_path?}" --reporter "${usage_reporter?}"'
+
+[tasks."check code"]
+description = "Lint code"
+usage = '''
+arg "[path]" help="Path to lint" default="./Sources"
+flag "--reporter <reporter>" help="Reporter to use" default="console"
+'''
+run = 'executor linting code "${usage_path?}" --reporter "${usage_reporter?}"'
+
+[tasks.build]
+description = "Build the package"
+run = "executor swift build"
+
+[tasks."build linux"]
+description = "Build the package in a Swift docker image"
+usage = 'flag "--swift <swift>" help="Swift docker image tag" default="latest"'
+run = 'docker run --rm --privileged --interactive --tty --volume "$PWD:/src" --workdir "/src" "swift:${usage_swift?}" swift build'
+
+[tasks.test]
+description = "Run tests with coverage and reports"
+run = [
+  "executor swift test --enable-code-coverage",
+  "executor test report --report-for-type swift ./",
+  "executor coverage swift --verbose",
+]
+
+[tasks."test linux"]
+description = "Run tests in a Swift docker image"
+usage = 'flag "--swift <swift>" help="Swift docker image tag" default="latest"'
+run = 'docker run --rm --privileged --interactive --tty --volume "$PWD:/src" --workdir "/src" "swift:${usage_swift?}" swift test'
+
+[tasks."documentation build"]
+description = "Build the DocC documentation"
+usage = '''
+flag "--platform <platform>" help="Target platform" default="iOS"
+flag "--hosting-base-path <hosting_base_path>" help="Base path for GitLab Pages hosting" default=""
+'''
+run = 'executor xcodebuild docc --platform "${usage_platform?}" --hosting-base-path "${usage_hosting_base_path}"'
+
+[tasks."documentation serve"]
+description = "Serve the generated documentation"
+usage = 'flag "--port <port>" help="Port to listen on" default="8000"'
+run = 'python3 -m http.server "${usage_port?}" -d public'
+
+[tasks."labels create"]
+description = "Create or update labels on GitLab"
+run = """
+gitlab-cli labels create \
+  --project-id $GITLAB_PROJECT_ID \
+  --api-url $GITLAB_API_URL \
+  --access-token $GITLAB_API_TOKEN \
+  --force
+"""
+
+[tasks."docker login"]
+description = "Login to the GitLab container registry"
+run = "docker login registry.gitlab.com -u $GITLAB_API_USER -p $GITLAB_API_TOKEN"
+
+[tasks."test live"]
+description = "Run the live PushHub integration test (needs PUSHHUB_TEST_BASE_URL, PUSHHUB_TEST_APP_ID, PUSHHUB_TEST_CLIENT_KEY)"
+run = "swift test --filter LiveIntegrationTests"
+
+[tasks."sample:generate"]
+description = "Generate the sample Xcode project (xcodegen)"
+dir = "Examples/PushNotificationSample"
+run = "mise x xcodegen@2.49.1 -- xcodegen generate"
+
+[tasks."sample:open"]
+description = "Generate and open the sample Xcode project"
+dir = "Examples/PushNotificationSample"
+depends = ["sample:generate"]
+run = "open PushNotificationSample.xcodeproj"
+
+[tasks."sample:build"]
+description = "Build the sample for the iOS simulator"
+dir = "Examples/PushNotificationSample"
+depends = ["sample:generate"]
+run = "xcodebuild -project PushNotificationSample.xcodeproj -scheme PushNotificationSample -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/DerivedData build"
