@@ -1,0 +1,127 @@
+import Foundation
+import PushNotificationKitTesting
+import Testing
+@testable import PushNotificationCore
+
+/// Runs against a real PushHub when these variables are set (never commit their values):
+///
+/// - `PUSHHUB_TEST_BASE_URL`: the public API, e.g. `https://pushhub.example.ts.net:8445`
+/// - `PUSHHUB_TEST_APP_ID`: a throwaway PushHub app
+/// - `PUSHHUB_TEST_CLIENT_KEY`: its client key (`pk_…`)
+///
+/// It registers a fake 64-hex token, so APNs answers `BadDeviceToken`: that proves the whole path
+/// (SDK → PushHub → APNs → delivery outcome) without a real device. `PUSHHUB_TEST_TOKEN_FILE`, when set,
+/// receives the fake token so a script can inspect / clean the device afterwards.
+@Suite("Live PushHub", .serialized, .enabled(if: LiveEnvironment.current != nil, "set PUSHHUB_TEST_* to run"))
+struct LiveIntegrationTests {
+    @Test(
+        "register → identify → test push (BadDeviceToken) → logout → unregister",
+        .enabled(if: ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"] == nil)
+    )
+    func liveFlow() async throws {
+        let environment = try #require(LiveEnvironment.current)
+        let configuration = try PushNotificationConfiguration(
+            baseURL: environment.baseURL, appID: environment.appID, clientKey: environment.clientKey
+        )
+        let logger = RecordingPushLogger()
+        let service = PushNotificationService(
+            configuration: configuration,
+            client: PushHubHTTPClient(configuration: configuration),
+            store: InMemoryPushTokenStore(),
+            environmentProvider: FixedAPNsEnvironmentProvider(.sandbox),
+            contextProvider: FixedDeviceContextProvider(DeviceContext(
+                locale: "fr-FR", appVersion: "0.0.0 (sdk-live-test)", osVersion: "iOS 18.0",
+                deviceModel: "iPhone17,1"
+            )),
+            logger: logger
+        )
+        let token = Data((0 ..< 32).map { _ in UInt8.random(in: 0 ... 255) })
+        if let file = ProcessInfo.processInfo.environment["PUSHHUB_TEST_TOKEN_FILE"] {
+            try token.pushTokenHex.write(toFile: file, atomically: true, encoding: .utf8)
+        }
+
+        let registered = try #require(try await service.register(deviceToken: token).device)
+        #expect(registered.token == token.pushTokenHex)
+        #expect(registered.userId == nil)
+        #expect(registered.apnsEnvironment == .sandbox)
+        #expect(registered.status == .active)
+
+        let identified = try #require(try await service.identify(userId: "sdk-live-user").device)
+        #expect(identified.userId == "sdk-live-user")
+        #expect(identified.deviceModel == "iPhone17,1")
+        #expect(identified.appVersion == "0.0.0 (sdk-live-test)")
+        #expect(
+            logger.messages.contains { $0.contains("attached to its user") },
+            "identify must go through PATCH /v1/devices/{token}, not the re-registration fallback"
+        )
+
+        let result = try await service.sendTestNotification(
+            title: "SDK live test",
+            body: "BadDeviceToken expected"
+        )
+        print(
+            "live test push: push=\(result.pushStatus.rawValue) delivery=\(result.deliveryStatus?.rawValue ?? "-") reason=\(result.reason ?? "-") http=\(result.httpStatus.map(String.init) ?? "-")"
+        )
+        #expect(!result.isAccepted)
+        #expect(result.deliveryStatus == .invalidToken || result.deliveryStatus == .failed)
+
+        await #expect(throws: PushNotificationError.self) { try await service.sendTestNotification() }
+
+        if ProcessInfo.processInfo.environment["PUSHHUB_TEST_KEEP_USER"] == nil {
+            // The test push made the device invalid: logout falls back to a fresh registration (409 → POST).
+            let loggedOut = try await service.logout()
+            #expect(loggedOut.device?.userId == nil)
+            try await service.unregister()
+        }
+        #expect(logger.messages
+            .allSatisfy { !$0.contains(environment.clientKey) && !$0.contains(token.pushTokenHex) })
+    }
+
+    /// Leaves an active fake device attached to `PUSHHUB_TEST_REGISTER_ONLY_USER`, so a backend script can
+    /// send to that user (`send-push.sh --user`) and see APNs' `BadDeviceToken`. Clean the device afterwards.
+    @Test(
+        "register + identify only (for the server-side send test)",
+        .enabled(if: ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"] != nil)
+    )
+    func registerOnly() async throws {
+        let environment = try #require(LiveEnvironment.current)
+        let user = try #require(ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"])
+        let configuration = try PushNotificationConfiguration(
+            baseURL: environment.baseURL, appID: environment.appID, clientKey: environment.clientKey
+        )
+        let service = PushNotificationService(
+            configuration: configuration,
+            client: PushHubHTTPClient(configuration: configuration),
+            store: InMemoryPushTokenStore(),
+            environmentProvider: FixedAPNsEnvironmentProvider(.sandbox),
+            contextProvider: FixedDeviceContextProvider(DeviceContext(
+                appVersion: "0.0.0 (sdk-live-test)",
+                deviceModel: "iPhone17,1"
+            ))
+        )
+        let token = Data((0 ..< 32).map { _ in UInt8.random(in: 0 ... 255) })
+        if let file = ProcessInfo.processInfo.environment["PUSHHUB_TEST_TOKEN_FILE"] {
+            try token.pushTokenHex.write(toFile: file, atomically: true, encoding: .utf8)
+        }
+        try await service.register(deviceToken: token)
+        let device = try #require(try await service.identify(userId: user).device)
+        #expect(device.userId == user)
+        #expect(device.status == .active)
+    }
+}
+
+struct LiveEnvironment {
+    var baseURL: URL
+    var appID: String
+    var clientKey: String
+
+    static var current: LiveEnvironment? {
+        let environment = ProcessInfo.processInfo.environment
+        guard let url = environment["PUSHHUB_TEST_BASE_URL"].flatMap(URL.init(string:)),
+              let appID = environment["PUSHHUB_TEST_APP_ID"],
+              let key = environment["PUSHHUB_TEST_CLIENT_KEY"]
+        else { return nil }
+
+        return LiveEnvironment(baseURL: url, appID: appID, clientKey: key)
+    }
+}

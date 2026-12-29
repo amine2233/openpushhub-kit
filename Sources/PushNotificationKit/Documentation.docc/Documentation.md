@@ -1,0 +1,43 @@
+# ``PushNotificationKit``
+
+PushHub push notifications for iOS and macOS apps: configure once, ask for permission, attach the user,
+test, and react to taps.
+
+## Overview
+
+```swift
+@main
+struct MyApp: App {
+    @UIApplicationDelegateAdaptor(PushNotificationsAppDelegate.self) private var appDelegate
+
+    init() { try? PushNotifications.configure() }   // Info.plist: PushHubBaseURL, PushHubAppID, PushHubClientKey
+
+    var body: some Scene { WindowGroup { ContentView() } }
+}
+```
+
+- `PushNotifications.configure()` / `configure(_:options:)` build the platform dependencies, including
+  ``UserNotificationsAuthorizationProvider``, and install ``PushNotificationCenterDelegate``.
+- ``PushNotificationsAppDelegate`` forwards the APNs token and registration failures.
+- `PushNotifications.shared.requestAuthorization()` asks for permission and then for an APNs token.
+- `PushNotifications.shared.notifications` streams taps; `foregroundNotifications` streams notifications
+  received while the app is open.
+
+Only the client key (`pk_…`) ships in the app. The server key (`sk_…`) stays on your backend, which sends
+pushes with `POST /v1/pushes`.
+
+## Topics
+
+### Articles
+
+- <doc:Integration>
+
+### Configuration
+
+- ``PushNotificationOptions``
+
+### Platform adapters
+
+- ``PushNotificationsAppDelegate``
+- ``PushNotificationCenterDelegate``
+- ``UserNotificationsAuthorizationProvider``

@@ -1,0 +1,91 @@
+# Integrating PushNotificationKit
+
+Step by step, from an empty app to a test push on a device.
+
+## 1. PushHub
+
+Create the app in the PushHub admin with the app's bundle id as iOS bundle id. Note the **app id** and the
+**client key** (`pk_…`). The **server key** (`sk_…`) is shown once: give it to your backend only. It sends
+pushes (`POST /v1/pushes`) and must never ship in an app.
+
+## 2. Capabilities
+
+In the app target: Push Notifications (entitlement `aps-environment`) and Background Modes ▸ Remote
+notifications. Use `development` for Debug and `production` for Release builds.
+
+## 3. Configuration per build
+
+```text
+// PushHub.xcconfig — `//` starts a comment, so write the URL as https:/$()/host
+PUSHHUB_BASE_URL = https:/$()/pushhub.example.com:8445
+PUSHHUB_APP_ID = 838AFBB7-0045-4D85-9BBA-5FF938009546
+PUSHHUB_CLIENT_KEY = pk_...
+```
+
+Map them in Info.plist under `PushHubBaseURL`, `PushHubAppID` and `PushHubClientKey`.
+
+## 4. Launch
+
+```swift
+@main
+struct MyApp: App {
+    @UIApplicationDelegateAdaptor(PushNotificationsAppDelegate.self) private var appDelegate
+
+    init() {
+        do { try PushNotifications.configure() } catch { assertionFailure("\(error)") }
+    }
+
+    var body: some Scene { WindowGroup { RootView() } }
+}
+```
+
+Configure before the first scene appears so that a tap that launched the app reaches
+`PushNotifications.shared.notifications`.
+
+## 5. Permission and token
+
+```swift
+let granted = try await PushNotifications.shared.requestAuthorization()
+```
+
+When granted, the SDK asks APNs for a token; the delegate adaptor forwards it and the SDK registers the
+device (anonymous). Follow the outcome with `registrationEvents` if your UI needs it.
+
+## 6. Users
+
+```swift
+try await PushNotifications.shared.identify(userId: account.id)   // after login
+try await PushNotifications.shared.logout()                       // after logout: app-wide pushes still arrive
+try await PushNotifications.shared.unregister()                   // "no notifications at all"
+```
+
+Use an opaque identifier, not an email: it is what your backend targets with `{"type":"users"}`.
+
+## 7. Taps
+
+```swift
+.task {
+    for await payload in PushNotifications.shared.notifications {
+        if case let .string(orderID)? = payload.data["orderId"] { router.open(order: orderID) }
+    }
+}
+```
+
+## 8. Images
+
+Add a Notification Service Extension target depending on PushNotificationServiceExtensionKit:
+
+```swift
+import PushNotificationServiceExtensionKit
+final class NotificationService: PushNotificationServiceExtension {}
+```
+
+## 9. Check
+
+```swift
+let result = try await PushNotifications.shared.sendTestNotification()
+// result.isAccepted, result.reason ("BadDeviceToken", "DeviceTokenNotForTopic"…), result.httpStatus
+```
+
+`DeviceTokenNotForTopic` means the PushHub bundle id differs from the app's; `BadDeviceToken` on a real
+device usually means a sandbox token sent to production (or the reverse).
