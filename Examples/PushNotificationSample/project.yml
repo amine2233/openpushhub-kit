@@ -76,7 +76,7 @@ schemes:
     build:
       targets:
         PushNotificationSample: all
-        NotificationService: all
+        NotificationService: [build, test, analyze, archive]
     run:
       config: Debug
     archive:
