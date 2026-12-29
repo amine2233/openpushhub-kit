@@ -1,12 +1,15 @@
 ---
 name: push-notification-kit
-description: Integrate PushHub push notifications in an iOS / macOS SwiftUI app with PushNotificationKit (PushNotifications.shared singleton): xcconfig configuration (base URL, app id, client key pk_), permission, APNs token forwarding, identify / logout / unregister policy, sendTestNotification, notification taps, image Notification Service Extension, and testing with PushNotificationKitTesting fakes. Use for anything about push notifications, APNs tokens, PushHub, device registration or notification taps in an app using this package.
+description: Integrate PushHub push notifications end to end with the push-notification-kit package. App side (iOS / macOS SwiftUI, PushNotificationKit, PushNotifications.shared singleton) - xcconfig configuration (base URL, app id, client key pk_), permission, APNs token forwarding, identify / logout / unregister policy, sendTestNotification, taps, silent background pushes (onBackgroundNotification), typed Codable payloads (payload.decode), image Notification Service Extension. Backend side (any Swift server, Vapor, Linux) - PushNotificationServerKit (PushHubServerClient with the server key sk_, send / sendToAll / sendSilent / status / waitUntilFinished / cancel) and the pushctl CLI. Testing with PushNotificationKitTesting fakes. Use for anything about push notifications, APNs tokens, PushHub, device registration, sending pushes from a backend or a script, or notification taps.
 ---
 
 # PushNotificationKit
 
-Client SDK of PushHub. One singleton, `PushNotifications.shared`, configured once. Read
-`references/api.md` for signatures and `references/testing.md` for tests.
+PushHub SDKs for both sides. **App**: one singleton, `PushNotifications.shared`, configured once (product
+`PushNotificationKit`). **Backend**: `PushHubServerClient` (product `PushNotificationServerKit`, Linux,
+no third-party dependency) or the `pushctl` CLI. Both share the types of `PushNotificationShared`
+(`PushMessage`, `PushTarget`, `PushNotificationPayload`, `PushPayloadValue`). Read `references/api.md`
+(app), `references/server.md` (backend, CLI) and `references/testing.md` (tests).
 
 ## Rules that matter
 
@@ -20,6 +23,17 @@ Client SDK of PushHub. One singleton, `PushNotifications.shared`, configured onc
   no pushes at all, and later tokens are ignored until `resumeRegistration()`.
 - Do not call `register(deviceToken:)` yourself when using `PushNotificationsAppDelegate`: it forwards the
   token. Calling it at every launch is fine anyway (deduplicated for 24 h).
+- **Backend**: the server key comes from the environment / a secret store
+  (`PushHubServerConfiguration.fromEnvironment()`: `PUSHHUB_BASE_URL`, `PUSHHUB_APP_ID`,
+  `PUSHHUB_SERVER_KEY`). It is never logged (`sk_****abcd`); a `pk_` key is refused. With `pushctl` it is
+  never a flag value (env, `--env-file`, or `--server-key-stdin`).
+- **Typed payloads**: put the `Codable` push types in a module both the app and the backend depend on;
+  backend `send(_:toUsers:data:)`, app `payload.decode(T.self)`. Keys `aps` / `image-url` are reserved,
+  4 KB max.
+- **A send is not retried after a timeout / 5xx** (PushHub does not deduplicate `Idempotency-Key` yet): do
+  not wrap `send` in your own blind retry loop; check `status(of:)` first.
+- **Silent pushes** are best effort (throttled ~2-3/h, none after force-quit, need Background Modes ▸ Remote
+  notifications). Set `onBackgroundNotification` in `App.init`; never use them for what the user must see.
 
 ## Integration steps
 
@@ -53,9 +67,26 @@ Client SDK of PushHub. One singleton, `PushNotifications.shared`, configured onc
    in a long-lived `.task` (root view or router). Cold-launch taps are buffered for the first subscriber.
 8. Images: extension target with `final class NotificationService: PushNotificationServiceExtension {}`
    (product `PushNotificationServiceExtensionKit`).
-9. Self-test button: `let result = try await PushNotifications.shared.sendTestNotification()`; show
+9. Typed taps: `if let chat = try? payload.decode(ChatMessagePush.self) { … }` (the type the backend sent).
+10. Silent pushes: in `App.init`, `PushNotifications.shared.onBackgroundNotification { payload in … return .newData }`
+    (the SDK calls the completion handler, 25 s max); UI can follow `backgroundNotifications`. Silent
+    self-test: `sendTestNotification(background: true, data: ["kind": .string("refresh")])`.
+11. Self-test button: `let result = try await PushNotifications.shared.sendTestNotification()`; show
    `result.isAccepted`, `result.reason`, `result.httpStatus`. Catch `.rateLimited(retryAfter:)` (1 per
    10 s) and `.notRegistered`.
+
+## Backend in three lines
+
+```swift
+import PushNotificationServerKit
+let pushHub = try PushHubServerClient(configuration: .fromEnvironment())
+try await pushHub.send(.alert(title: "New message", body: text), toUsers: [recipientID], data: ChatMessagePush(...))
+```
+
+Vapor: store it in `app.storage` typed as `any PushHubServerAPIClient` (`app.pushHub`, `req.pushHub`), so tests
+inject `FakePushHubServerClient`. Scripts / ops: `pushctl send --env-file app.env --user u-1 --title Hi --wait`
+(exit 0 completed, 3 failed, 77 bad key…). Other languages: plain HTTP `POST /v1/pushes` with
+`Authorization: Bearer sk_…`, or a client generated from PushHub's `openapi.json`.
 
 ## Clean architecture / Redux
 

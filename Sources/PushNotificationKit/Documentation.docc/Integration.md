@@ -71,6 +71,25 @@ Use an opaque identifier, not an email: it is what your backend targets with `{"
 }
 ```
 
+### Typed data, shared with the backend
+
+Define the payload once in a module the app and the Swift backend both depend on, send it with
+PushNotificationServerKit (`send(_:toUsers:data:)`), and decode the same type:
+
+```swift
+public struct ChatMessagePush: Codable, Sendable {      // module "AppPushes"
+    public var conversationID: String
+    public var messageID: String
+}
+
+for await payload in PushNotifications.shared.notifications {
+    if let chat = try? payload.decode(ChatMessagePush.self) { router.open(conversation: chat.conversationID) }
+}
+```
+
+`decode(_:)` throws a `DecodingError` when the data is another kind of push: try the types you know in turn,
+or add a `kind` member.
+
 ## 8. Images
 
 Add a Notification Service Extension target depending on PushNotificationServiceExtensionKit:

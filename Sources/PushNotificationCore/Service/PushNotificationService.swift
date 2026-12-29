@@ -183,18 +183,18 @@ public actor PushNotificationService {
         }
     }
 
-    /// Sends a test notification to this device and returns APNs' answer. Not retried.
+    /// Sends a test notification described by `request`. Not retried.
     ///
     /// - Throws: ``PushNotificationError/notRegistered`` without a registration,
-    ///   ``PushNotificationError/rateLimited(retryAfter:)`` (1 test per device per 10 s).
-    public func sendTestNotification(
-        title: String? = nil,
-        body: String? = nil
-    ) async throws(PushNotificationError) -> PushTestResult {
+    ///   ``PushNotificationError/rateLimited(retryAfter:)`` (1 test per device per 10 s),
+    ///   ``PushNotificationError/server(_:)`` (422 for a silent test with a title or body, or data over 4
+    /// KB).
+    public func sendTestNotification(_ request: PushTestRequest) async throws(PushNotificationError)
+        -> PushTestResult {
         try await serialized { service throws(PushNotificationError) in
             guard let token = service.state.registration?.token else { throw .notRegistered }
 
-            let result = try await service.client.sendTestNotification(token: token, title: title, body: body)
+            let result = try await service.client.sendTestNotification(token: token, request)
             service.logger.log(
                 .info,
                 "Test push \(result.pushID): \(result.deliveryStatus?.rawValue ?? "no delivery") \(result.reason ?? "")"
@@ -330,5 +330,31 @@ public actor PushNotificationService {
 
     static func scope(of configuration: PushNotificationConfiguration) -> String {
         "\(configuration.baseURL.absoluteString)|\(configuration.appID.uuidString)"
+    }
+}
+
+extension PushNotificationService {
+    /// Sends a visible test notification to this device and returns APNs' answer. Not retried.
+    ///
+    /// - Throws: ``PushNotificationError/notRegistered`` without a registration,
+    ///   ``PushNotificationError/rateLimited(retryAfter:)`` (1 test per device per 10 s).
+    public func sendTestNotification(
+        title: String? = nil,
+        body: String? = nil
+    ) async throws(PushNotificationError) -> PushTestResult {
+        try await sendTestNotification(PushTestRequest(title: title, body: body))
+    }
+
+    /// Sends a test notification; `background: true` sends a silent one (no alert) that the app receives
+    /// through its background handler. Not retried.
+    ///
+    /// - Parameters:
+    ///   - background: Silent background push instead of an alert.
+    ///   - data: Custom data delivered with the push.
+    public func sendTestNotification(
+        background: Bool,
+        data: [String: PushPayloadValue] = [:]
+    ) async throws(PushNotificationError) -> PushTestResult {
+        try await sendTestNotification(PushTestRequest(isBackground: background, data: data))
     }
 }

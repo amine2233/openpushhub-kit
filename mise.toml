@@ -91,6 +91,22 @@ run = "docker login registry.gitlab.com -u $GITLAB_API_USER -p $GITLAB_API_TOKEN
 description = "Run the live PushHub integration test (needs PUSHHUB_TEST_BASE_URL, PUSHHUB_TEST_APP_ID, PUSHHUB_TEST_CLIENT_KEY)"
 run = "swift test --filter LiveIntegrationTests"
 
+[tasks."test live server"]
+description = "Run the live server SDK test (needs PUSHHUB_BASE_URL, PUSHHUB_APP_ID, PUSHHUB_SERVER_KEY, PUSHHUB_TEST_CLIENT_KEY, PUSHHUB_SERVER_LIVE_USER)"
+run = "swift test --filter ServerLiveIntegrationTests"
+
+[tasks.pushctl]
+description = "Run pushctl from this checkout (arguments after --)"
+run = "swift run --quiet pushctl"
+
+[tasks."pushctl install"]
+description = "Build pushctl in release and install it in ~/.local/bin"
+run = """
+swift build -c release --product pushctl
+mkdir -p ~/.local/bin
+install -m 755 "$(swift build -c release --show-bin-path)/pushctl" ~/.local/bin/pushctl
+"""
+
 [tasks."sample:generate"]
 description = "Generate the sample Xcode project (xcodegen)"
 dir = "Examples/PushNotificationSample"

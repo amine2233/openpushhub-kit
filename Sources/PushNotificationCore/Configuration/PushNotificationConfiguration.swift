@@ -154,8 +154,6 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
 
     // MARK: - Validation
 
-    static let localHosts: Set<String> = ["localhost", "127.0.0.1", "::1", "[::1]"]
-
     static func parseAppID(_ text: String) throws -> UUID {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let uuid = UUID(uuidString: trimmed) else {
@@ -166,39 +164,14 @@ public struct PushNotificationConfiguration: Sendable, Hashable {
     }
 
     static func validate(baseURL: URL, allowsInsecureLocalhost: Bool) throws -> URL {
-        guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
-              let scheme = components.scheme?.lowercased(),
-              let host = components.host, !host.isEmpty,
-              components.query == nil, components.fragment == nil,
-              components.user == nil, components.password == nil
-        else {
-            throw PushNotificationConfigurationError.invalidBaseURL(baseURL.absoluteString)
-        }
-
-        switch scheme {
-        case "https":
-            break
-        case "http" where allowsInsecureLocalhost && localHosts.contains(host.lowercased()):
-            break
-        case "http":
+        switch PushHubWire.normalize(baseURL: baseURL, allowsInsecureLocalhost: allowsInsecureLocalhost) {
+        case let .success(url):
+            url
+        case .failure(.insecure):
             throw PushNotificationConfigurationError.insecureBaseURL(baseURL.absoluteString)
-        default:
+        case .failure(.invalid):
             throw PushNotificationConfigurationError.invalidBaseURL(baseURL.absoluteString)
         }
-        var path = components.path
-        while path.hasSuffix("/") {
-            path.removeLast()
-        }
-        if path.hasSuffix("/v1") { path.removeLast(3) }
-        while path.hasSuffix("/") {
-            path.removeLast()
-        }
-        components.path = path
-        guard let url = components.url else {
-            throw PushNotificationConfigurationError.invalidBaseURL(baseURL.absoluteString)
-        }
-
-        return url
     }
 
     static func validate(clientKey: String) throws -> String {

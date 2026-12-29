@@ -29,6 +29,12 @@ if [[ "$curVer" ]]; then
   # replace in README
   sed -e "s/from: *\"$curVer\"/from: \"$nextVer\"/" README.md > README.md.next
   mv -f README.md.next README.md
+
+  # replace the pushctl version
+  sed -e "s/current = \"$curVer\"/current = \"$nextVer\"/" Sources/PushCtlCommands/PushCtlVersion.swift > PushCtlVersion.swift.next
+  mv -f PushCtlVersion.swift.next Sources/PushCtlCommands/PushCtlVersion.swift
 else
-  log_info "Bump version to \\e[33;1m${nextVer}\\e[0m (release type: $relType): this is the first release (skip)..."
+  log_info "Bump version to \\e[33;1m${nextVer}\\e[0m (release type: $relType): this is the first release..."
+  sed -e "s/current = \"[0-9.]*\"/current = \"$nextVer\"/" Sources/PushCtlCommands/PushCtlVersion.swift > PushCtlVersion.swift.next
+  mv -f PushCtlVersion.swift.next Sources/PushCtlCommands/PushCtlVersion.swift
 fi

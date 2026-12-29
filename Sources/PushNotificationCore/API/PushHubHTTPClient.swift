@@ -3,42 +3,6 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// ``HTTPTransport`` over `URLSession`.
-public final class URLSessionHTTPTransport: HTTPTransport, @unchecked Sendable {
-    /// URLSession is thread-safe; `@unchecked` only because it is not marked Sendable on every platform.
-    private let session: URLSession
-
-    /// Creates a transport.
-    ///
-    /// - Parameter session: The session to use, an ephemeral one by default (no cookies, no cache).
-    public init(session: URLSession = URLSession(configuration: .ephemeral)) {
-        self.session = session
-    }
-
-    /// Sends the request with `URLSession.data(for:)`.
-    public func send(_ request: URLRequest) async throws(PushNotificationError) -> HTTPResponse {
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
-                throw PushNotificationError.invalidResponse("not an HTTP response")
-            }
-
-            var headers: [String: String] = [:]
-            for (key, value) in http.allHeaderFields {
-                headers[String(describing: key).lowercased()] = String(describing: value)
-            }
-            return HTTPResponse(statusCode: http.statusCode, headers: headers, body: data)
-        } catch let error as PushNotificationError {
-            throw error
-        } catch let error as URLError {
-            throw .network(code: error.code.rawValue, message: error.localizedDescription)
-        } catch {
-            let nsError = error as NSError
-            throw .network(code: nsError.code, message: nsError.localizedDescription)
-        }
-    }
-}
-
 /// ``PushHubAPIClient`` speaking HTTP to PushHub's public API.
 ///
 /// Every request carries `X-PushHub-Client-Key` (identifies the app) and `X-PushHub-App-Id` (the app UUID,
@@ -88,13 +52,12 @@ public struct PushHubHTTPClient: PushHubAPIClient {
 
     public func sendTestNotification(
         token: String,
-        title: String?,
-        body: String?
+        _ testRequest: PushTestRequest
     ) async throws(PushNotificationError) -> PushTestResult {
         let request = try makeRequest(
             method: "POST",
             path: ["v1", "devices", token, "test"],
-            body: TestPushRequest(title: title, body: body)
+            body: testRequest
         )
         let wire = try await decode(TestPushWire.self, from: send(request))
         return PushTestResult(
@@ -136,7 +99,12 @@ public struct PushHubHTTPClient: PushHubAPIClient {
     }
 
     private func send(_ request: URLRequest) async throws(PushNotificationError) -> HTTPResponse {
-        let response = try await transport.send(request)
+        let response: HTTPResponse
+        do {
+            response = try await transport.send(request)
+        } catch {
+            throw .network(code: error.code, message: error.message)
+        }
         guard (200 ..< 300).contains(response.statusCode) else {
             throw Self.mapError(response)
         }
@@ -147,25 +115,9 @@ public struct PushHubHTTPClient: PushHubAPIClient {
     // MARK: - Response mapping
 
     static func mapError(_ response: HTTPResponse) -> PushNotificationError {
-        let retryAfter = RetryAfter.parse(response.headers["retry-after"])
-        let apiError = if let envelope = try? decoder.decode(ErrorEnvelope.self, from: response.body) {
-            PushHubAPIError(
-                statusCode: response.statusCode,
-                code: PushHubErrorCode(rawValue: envelope.code ?? PushHubErrorCode.unknown.rawValue),
-                reason: envelope.reason ?? "HTTP \(response.statusCode)",
-                fields: envelope.fields ?? [:],
-                retryAfter: retryAfter
-            )
-        } else {
-            PushHubAPIError(
-                statusCode: response.statusCode,
-                code: .unknown,
-                reason: "HTTP \(response.statusCode)",
-                retryAfter: retryAfter
-            )
-        }
+        let apiError = PushHubWire.apiError(from: response)
         if response.statusCode == 429 || apiError.code == .rateLimited {
-            return .rateLimited(retryAfter: retryAfter)
+            return .rateLimited(retryAfter: apiError.retryAfter)
         }
         return .server(apiError)
     }
@@ -182,48 +134,17 @@ public struct PushHubHTTPClient: PushHubAPIClient {
     }
 
     static var encoder: JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return encoder
+        PushHubWire.makeEncoder()
     }
 
     static var decoder: JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let text = try decoder.singleValueContainer().decode(String.self)
-            if let date = try? Date(text, strategy: .iso8601) { return date }
-            if let date = try? Date(
-                text,
-                strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-            ) {
-                return date
-            }
-            throw DecodingError.dataCorrupted(
-                DecodingError.Context(
-                    codingPath: decoder.codingPath,
-                    debugDescription: "invalid ISO-8601 date \(text)"
-                )
-            )
-        }
-        return decoder
+        PushHubWire.makeDecoder()
     }
 }
 
 // MARK: - Wire types
 
 private struct Empty: Encodable {}
-
-private struct TestPushRequest: Encodable {
-    var title: String?
-    var body: String?
-}
-
-private struct ErrorEnvelope: Decodable {
-    var error: Bool?
-    var reason: String?
-    var code: String?
-    var fields: [String: [String]]?
-}
 
 private struct TestPushWire: Decodable {
     struct Push: Decodable {
@@ -241,23 +162,4 @@ private struct TestPushWire: Decodable {
 
     var push: Push
     var delivery: Delivery?
-}
-
-/// Parses `Retry-After` (delay in seconds or HTTP date).
-enum RetryAfter {
-    static func parse(_ value: String?, now: Date = Date()) -> Duration? {
-        guard let value = value?.trimmingCharacters(in: .whitespaces), !value.isEmpty else { return nil }
-
-        if let seconds = Double(value), seconds >= 0 {
-            return .milliseconds(Int64(seconds * 1_000))
-        }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "GMT")
-        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        guard let date = formatter.date(from: value) else { return nil }
-
-        let delay = max(0, date.timeIntervalSince(now))
-        return .milliseconds(Int64(delay * 1_000))
-    }
 }

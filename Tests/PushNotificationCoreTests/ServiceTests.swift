@@ -310,12 +310,29 @@ struct ServiceTests {
     func testOutcome(expected: PushTestResult) async throws {
         let harness = ServiceHarness()
         try await harness.service.register(deviceToken: ServiceHarness.token)
-        harness.client.onTest { _, _, _ throws(PushNotificationError) in expected }
+        harness.client.onTest { _, _ throws(PushNotificationError) in expected }
 
         let result = try await harness.service.sendTestNotification(title: "T", body: "B")
         #expect(result == expected)
         #expect(result.isAccepted == (expected.deliveryStatus == .sent))
-        #expect(harness.client.calls.last == .test(token: ServiceHarness.tokenHex, title: "T", body: "B"))
+        #expect(harness.client.calls.last == .test(
+            token: ServiceHarness.tokenHex,
+            PushTestRequest(title: "T", body: "B")
+        ))
+    }
+
+    @Test("silent test push: background and data reach the client")
+    func silentTestPush() async throws {
+        let harness = ServiceHarness()
+        try await harness.service.register(deviceToken: ServiceHarness.token)
+        _ = try await harness.service.sendTestNotification(
+            background: true,
+            data: ["kind": .string("refresh")]
+        )
+        #expect(harness.client.calls.last == .test(
+            token: ServiceHarness.tokenHex,
+            PushTestRequest(isBackground: true, data: ["kind": .string("refresh")])
+        ))
     }
 
     @Test("test push 429 is surfaced with Retry-After, never retried")
@@ -323,7 +340,7 @@ struct ServiceTests {
         let harness = ServiceHarness()
         try await harness.service.register(deviceToken: ServiceHarness.token)
         harness.client
-            .onTest { _, _, _ throws(PushNotificationError) in throw .rateLimited(retryAfter: .seconds(10)) }
+            .onTest { _, _ throws(PushNotificationError) in throw .rateLimited(retryAfter: .seconds(10)) }
 
         await #expect(throws: PushNotificationError.rateLimited(retryAfter: .seconds(10))) {
             try await harness.service.sendTestNotification()

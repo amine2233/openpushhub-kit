@@ -11,7 +11,7 @@ PushHub HTTP client.
 
 Every dependency is a protocol, so each one can be replaced or faked:
 
-- ``PushHubAPIClient`` — ``PushHubHTTPClient`` over an ``HTTPTransport`` (``URLSessionHTTPTransport``).
+- ``PushHubAPIClient`` — ``PushHubHTTPClient`` over an `HTTPTransport` (`URLSessionHTTPTransport`).
 - ``PushTokenStore`` — ``UserDefaultsPushTokenStore``.
 - ``APNsEnvironmentProviding`` — ``ProvisioningProfileAPNsEnvironmentProvider``.
 - ``DeviceContextProviding`` — ``SystemDeviceContextProvider``.
@@ -34,6 +34,14 @@ pushes to any device: it stays on the app backend. The configuration refuses it
 - Identical registrations are skipped for ``PushNotificationService/refreshInterval``.
 - Transient failures are retried per ``RetryPolicy``; the test push is never retried.
 
+### Shared with the server SDK
+
+`import PushNotificationCore` re-exports PushNotificationShared: the received payload
+(`PushNotificationPayload` and its `decode(_:)` for typed custom data), `PushPayloadValue`, `PushStatus`,
+`PushDeliveryStatus`, the error envelope (`PushHubAPIError`, `PushHubErrorCode`) and the HTTP transport
+(`HTTPTransport`, `URLSessionHTTPTransport`). The same types are used by PushNotificationServerKit, so a
+`Codable` value sent by the backend decodes as is in the app.
+
 ## Topics
 
 ### Entry point
@@ -54,20 +62,17 @@ pushes to any device: it stays on the app backend. The configuration refuses it
 
 - ``PushHubAPIClient``
 - ``PushHubHTTPClient``
-- ``HTTPTransport``
 - ``DeviceRegistration``
 - ``DeviceUpdate``
 - ``PushDevice``
 - ``PushTestResult``
 
-### Notifications
+### Background notifications
 
-- ``PushNotificationPayload``
-- ``PushPayloadValue``
+- ``PushBackgroundFetchResult``
+- ``PushBackgroundNotificationHandler``
 
 ### Errors
 
 - ``PushNotificationError``
 - ``PushNotificationConfigurationError``
-- ``PushHubAPIError``
-- ``PushHubErrorCode``

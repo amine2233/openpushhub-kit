@@ -37,9 +37,12 @@ PushNotifications.configure(_ configuration, dependencies: PushNotificationDepen
 | `unregister()` | opts out |
 | `resumeRegistration()` | `PushRegistrationOutcome` |
 | `sendTestNotification(title: String? = nil, body: String? = nil)` | `PushTestResult` |
+| `sendTestNotification(background: Bool, data: [String: PushPayloadValue] = [:])` | `PushTestResult`; `background: true` = silent self-test |
+| `sendTestNotification(_ request: PushTestRequest)` | `PushTestRequest(title:body:isBackground:data:)`, `.silent(data:)` |
 | `currentState()` | `PushRegistrationState` (token, userId, registration, isOptedOut) |
 | `notifications` | `AsyncStream<PushNotificationPayload>` taps |
 | `foregroundNotifications` | `AsyncStream<PushNotificationPayload>` |
+| `backgroundNotifications` | `AsyncStream<PushNotificationPayload>` (silent pushes) |
 | `registrationEvents` | `AsyncStream<PushRegistrationEvent>` |
 | `handleDeviceToken(_:)`, `handleRegistrationFailure(_:)`, `handleOpenedNotification(_:)`, `handleForegroundNotification(_:)` | forwarding for apps with their own delegates |
 | `isConfigured`, `configuration` | |
@@ -56,7 +59,14 @@ PushNotifications.configure(_ configuration, dependencies: PushNotificationDepen
 
 `PushNotificationPayload`: `title`, `subtitle`, `body`, `badge`, `sound`, `category`, `threadID`, `imageURL`,
 `isContentAvailable`, `data: [String: PushPayloadValue]` (custom keys), `actionIdentifier`, `notificationID`;
-`init(userInfo:)`, `init(response:)`, `init(notification:)`.
+`init(userInfo:)`, `init(response:)`, `init(notification:)`; `decode<T: Decodable>(_:)` decodes `data` as the
+type the backend sent (ISO-8601 dates, `PushPayloadCoding`).
+
+Background (silent) notifications: `onBackgroundNotification(_ handler: (PushNotificationPayload) async ->
+PushBackgroundFetchResult)` (`.newData` / `.noData` / `.failed`), `removeBackgroundNotificationHandler()`,
+`backgroundNotifications` (AsyncStream), `handleBackgroundNotification(_:timeout:)` (25 s,
+`backgroundHandlingTimeout`); `PushNotificationsAppDelegate` forwards
+`didReceiveRemoteNotification:fetchCompletionHandler:`.
 
 ## Wire (PushHub `/v1`, client key only)
 
@@ -65,6 +75,6 @@ PushNotifications.configure(_ configuration, dependencies: PushNotificationDepen
 | register | `POST /v1/devices` `{token, platform: "ios", apnsEnvironment, userId?, locale, appVersion, osVersion, deviceModel}` |
 | identify / logout | `PATCH /v1/devices/{token}` `{"userId": "u"}` / `{"userId": null}`; 404 / 409 → register again |
 | unregister | `DELETE /v1/devices/{token}` |
-| test | `POST /v1/devices/{token}/test` `{title?, body?}` → `{push, delivery}`; 429 + `Retry-After` |
+| test | `POST /v1/devices/{token}/test` `{title?, body?, background?, data?}` → `{push, delivery}`; 429 + `Retry-After`; 422 for background + title/body |
 
 Headers: `X-PushHub-Client-Key: pk_…`, `X-PushHub-App-Id: <uuid>`.

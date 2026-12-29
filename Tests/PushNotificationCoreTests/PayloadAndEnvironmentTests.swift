@@ -91,7 +91,18 @@ struct EnvironmentTests {
             .environment(fromProfile: Data("garbage".utf8)) == nil)
     }
 
-    @Test("uses the embedded profile, else the build configuration")
+    static var isSimulator: Bool {
+#if targetEnvironment(simulator)
+        true
+#else
+        false
+#endif
+    }
+
+    @Test(
+        "uses the embedded profile, else the build configuration",
+        .disabled(if: Self.isSimulator, "the simulator is always sandbox, by design")
+    )
     func provider() throws {
         let bundle = FileManager.default.temporaryDirectory
             .appendingPathComponent("App-\(UUID().uuidString).app")

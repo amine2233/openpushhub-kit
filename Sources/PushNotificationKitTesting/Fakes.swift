@@ -17,7 +17,7 @@ public final class FakePushHubAPIClient: PushHubAPIClient, Sendable {
         /// `DELETE /v1/devices/{token}`.
         case unregister(token: String)
         /// `POST /v1/devices/{token}/test`.
-        case test(token: String, title: String?, body: String?)
+        case test(token: String, PushTestRequest)
     }
 
     /// Answers `POST /v1/devices`.
@@ -29,7 +29,7 @@ public final class FakePushHubAPIClient: PushHubAPIClient, Sendable {
     /// Answers `DELETE /v1/devices/{token}`.
     public typealias UnregisterHandler = @Sendable (String) throws(PushNotificationError) -> Void
     /// Answers `POST /v1/devices/{token}/test`.
-    public typealias TestHandler = @Sendable (String, String?, String?) throws(PushNotificationError)
+    public typealias TestHandler = @Sendable (String, PushTestRequest) throws(PushNotificationError)
         -> PushTestResult
 
     private struct State {
@@ -56,7 +56,7 @@ public final class FakePushHubAPIClient: PushHubAPIClient, Sendable {
                 return device
             },
             unregister: { _ in },
-            test: { _, _, _ in PushTestResult.fixture() }
+            test: { _, _ in PushTestResult.fixture() }
         ))
     }
 
@@ -120,14 +120,13 @@ public final class FakePushHubAPIClient: PushHubAPIClient, Sendable {
 
     public func sendTestNotification(
         token: String,
-        title: String?,
-        body: String?
+        _ request: PushTestRequest
     ) async throws(PushNotificationError) -> PushTestResult {
         let handler = state.withLock { state in
-            state.calls.append(.test(token: token, title: title, body: body))
+            state.calls.append(.test(token: token, request))
             return state.test
         }
-        return try handler(token, title, body)
+        return try handler(token, request)
     }
 }
 

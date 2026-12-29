@@ -109,6 +109,39 @@ struct HTTPClientTests {
         #expect(result.providerMessageID != nil)
     }
 
+    @Test("a silent test sends background and data, without title nor body")
+    func silentTest() async throws {
+        let baseURL = MockURLProtocol.register { _ in
+            StubResponse(
+                status: 200,
+                json: Fixtures.testPushJSON(status: "sent", reason: nil, httpStatus: 200)
+            )
+        }
+        _ = try await Fixtures.client(baseURL: baseURL).sendTestNotification(
+            token: Fixtures.token,
+            .silent(data: ["kind": .string("refresh")])
+        )
+        let request = try #require(MockURLProtocol.requests(for: baseURL).first)
+        #expect(String(decoding: request.body, as: UTF8.self) ==
+            #"{"background":true,"data":{"kind":"refresh"}}"#)
+    }
+
+    @Test("a plain test still sends an empty body object")
+    func defaultTestBody() async throws {
+        let baseURL = MockURLProtocol.register { _ in
+            StubResponse(
+                status: 200,
+                json: Fixtures.testPushJSON(status: "sent", reason: nil, httpStatus: 200)
+            )
+        }
+        _ = try await Fixtures.client(baseURL: baseURL).sendTestNotification(
+            token: Fixtures.token,
+            PushTestRequest()
+        )
+        let request = try #require(MockURLProtocol.requests(for: baseURL).first)
+        #expect(String(decoding: request.body, as: UTF8.self) == "{}")
+    }
+
     @Test("a BadDeviceToken outcome is a result, not an error")
     func pushBadDeviceToken() async throws {
         let baseURL = MockURLProtocol.register { _ in

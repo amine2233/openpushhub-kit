@@ -38,6 +38,11 @@ struct AttachmentDownloaderTests {
 import PushNotificationKitTesting
 import UserNotifications
 @testable import PushNotificationKit
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 @Suite("PushNotificationKit", .serialized)
 struct KitTests {
@@ -87,6 +92,50 @@ struct KitTests {
         #expect(dependencies.authorization is UserNotificationsAuthorizationProvider)
         #expect(dependencies.client is PushHubHTTPClient)
     }
+
+    @Test("the app delegate forwards a remote notification to the background handler and stream")
+    @MainActor
+    func appDelegateForwardsBackgroundNotifications() async throws {
+        PushNotifications.shared.resetForTesting()
+        defer { PushNotifications.shared.resetForTesting() }
+        let (handled, continuation) = AsyncStream<PushNotificationPayload>.makeStream()
+        PushNotifications.shared.onBackgroundNotification { payload in
+            continuation.yield(payload)
+            return .newData
+        }
+        let stream = PushNotifications.shared.backgroundNotifications
+        let userInfo: [String: Any] = ["aps": ["content-available": 1], "kind": "refresh"]
+
+        let delegate = PushNotificationsAppDelegate()
+#if canImport(UIKit)
+        let result = await withCheckedContinuation { done in
+            delegate.application(
+                UIApplication.shared,
+                didReceiveRemoteNotification: userInfo,
+                fetchCompletionHandler: { done.resume(returning: $0) }
+            )
+        }
+        #expect(result == .newData)
+#else
+        delegate.application(NSApplication.shared, didReceiveRemoteNotification: userInfo)
+#endif
+
+        var handledIterator = handled.makeAsyncIterator()
+        let payload = try #require(await handledIterator.next())
+        #expect(payload.isContentAvailable)
+        #expect(payload.data["kind"] == .string("refresh"))
+        var streamIterator = stream.makeAsyncIterator()
+        #expect(try #require(await streamIterator.next()).data["kind"] == .string("refresh"))
+    }
+
+#if canImport(UIKit)
+    @Test("PushBackgroundFetchResult maps to UIBackgroundFetchResult")
+    func fetchResultMapping() {
+        #expect(UIBackgroundFetchResult(PushBackgroundFetchResult.newData) == .newData)
+        #expect(UIBackgroundFetchResult(PushBackgroundFetchResult.noData) == .noData)
+        #expect(UIBackgroundFetchResult(PushBackgroundFetchResult.failed) == .failed)
+    }
+#endif
 }
 
 private final class BundleToken {}

@@ -1,48 +1,5 @@
 import Foundation
 
-/// The status of a push on PushHub.
-public enum PushStatus: String, Sendable, Hashable, Codable {
-    /// Stored, waiting to be sent.
-    case queued
-    /// Being sent.
-    case sending
-    /// Every targeted device accepted it.
-    case completed
-    /// Some deliveries failed.
-    case partiallyFailed
-    /// Nothing was delivered, or a fatal error happened (missing credential, no active device…).
-    case failed
-    /// A status this SDK version does not know.
-    case unknown
-
-    /// Decodes unknown values as ``unknown`` instead of failing.
-    public init(from decoder: any Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        self = PushStatus(rawValue: raw) ?? .unknown
-    }
-}
-
-/// The outcome of one delivery to one device.
-public enum PushDeliveryStatus: String, Sendable, Hashable, Codable {
-    /// Not attempted yet.
-    case pending
-    /// APNs (or FCM) accepted the notification.
-    case sent
-    /// The provider refused it, see ``PushTestResult/reason``.
-    case failed
-    /// The provider said the token is invalid (`BadDeviceToken`, `Unregistered`, …): the device became
-    /// invalid.
-    case invalidToken
-    /// A status this SDK version does not know.
-    case unknown
-
-    /// Decodes unknown values as ``unknown`` instead of failing.
-    public init(from decoder: any Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        self = PushDeliveryStatus(rawValue: raw) ?? .unknown
-    }
-}
-
 /// What happened to a test notification sent with `POST /v1/devices/{token}/test`.
 ///
 /// The endpoint is synchronous: the result already holds the provider's answer, so the app can show

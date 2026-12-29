@@ -77,6 +77,52 @@ struct LiveIntegrationTests {
             .allSatisfy { !$0.contains(environment.clientKey) && !$0.contains(token.pushTokenHex) })
     }
 
+    /// A silent self-test (`background: true`): PushHub sends a background push (no alert) and returns APNs'
+    /// answer, `BadDeviceToken` for the fake token. A background test with a title is refused (422).
+    @Test(
+        "silent test push (background) → BadDeviceToken; with a title → 422",
+        .enabled(if: ProcessInfo.processInfo.environment["PUSHHUB_TEST_REGISTER_ONLY_USER"] == nil)
+    )
+    func liveSilentTest() async throws {
+        let environment = try #require(LiveEnvironment.current)
+        let configuration = try PushNotificationConfiguration(
+            baseURL: environment.baseURL, appID: environment.appID, clientKey: environment.clientKey
+        )
+        let client = PushHubHTTPClient(configuration: configuration)
+        let service = PushNotificationService(
+            configuration: configuration,
+            client: client,
+            store: InMemoryPushTokenStore(),
+            environmentProvider: FixedAPNsEnvironmentProvider(.sandbox),
+            contextProvider: FixedDeviceContextProvider(DeviceContext(
+                appVersion: "0.0.0 (sdk-live-test)",
+                deviceModel: "iPhone17,1"
+            ))
+        )
+        let token = Data((0 ..< 32).map { _ in UInt8.random(in: 0 ... 255) })
+        try await service.register(deviceToken: token)
+
+        // Checked before the rate limit is consumed.
+        do {
+            _ = try await service.sendTestNotification(PushTestRequest(title: "x", isBackground: true))
+            Issue.record("expected 422")
+        } catch let .server(error) {
+            #expect(error.statusCode == 422)
+            #expect(error.fields["title"] != nil)
+        }
+
+        let result = try await service.sendTestNotification(
+            background: true,
+            data: ["kind": .string("refresh")]
+        )
+        print(
+            "live silent test: push=\(result.pushStatus.rawValue) delivery=\(result.deliveryStatus?.rawValue ?? "-") reason=\(result.reason ?? "-")"
+        )
+        #expect(result.deliveryStatus == .invalidToken)
+        #expect(result.reason == "BadDeviceToken")
+        try? await service.unregister()
+    }
+
     /// Leaves an active fake device attached to `PUSHHUB_TEST_REGISTER_ONLY_USER`, so a backend script can
     /// send to that user (`send-push.sh --user`) and see APNs' `BadDeviceToken`. Clean the device afterwards.
     @Test(
