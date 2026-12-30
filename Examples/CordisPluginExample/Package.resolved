@@ -1,0 +1,24 @@
+{
+  "originHash" : "4a848b8f59400d64b83c64bf815c27a6d6db2b35b2712e0e18848031be04329d",
+  "pins" : [
+    {
+      "identity" : "swift-cordis",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amine2233/swift-cordis.git",
+      "state" : {
+        "revision" : "001421ec5c237e80565762616155682cebec213e",
+        "version" : "1.2.0"
+      }
+    },
+    {
+      "identity" : "swiftgraph",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/davecom/SwiftGraph.git",
+      "state" : {
+        "revision" : "a68efb9fc3fe9da65367bb628c5d96acfad6708a",
+        "version" : "4.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -15,6 +15,13 @@ network.
 Only Foundation (FoundationNetworking on Linux): the package has no third-party dependency. The `pushctl`
 command line is a separate package, [openpushhub-cli](https://github.com/amine2233/openpushhub-cli).
 
+Runnable examples, each its own package under
+[`Examples/`](https://github.com/amine2233/openpushhub-kit/tree/main/Examples):
+[CLIExample](https://github.com/amine2233/openpushhub-kit/tree/main/Examples/CLIExample) (your own command
+line with swift-argument-parser, see <doc:CommandLine>) and
+[CordisPluginExample](https://github.com/amine2233/openpushhub-kit/tree/main/Examples/CordisPluginExample)
+(a Cordis plugin around the client, see *A plugin-based backend* in section 6).
+
 ## 2. Configuration
 
 Three values, from the environment or a secret store:
@@ -131,6 +138,15 @@ app.post("conversations", ":id", "messages") { req async throws -> HTTPStatus in
 ```
 
 Typing the storage as `any OpenPushHubServerAPIClient` lets tests set `app.openPushHub = FakeOpenPushHubServerClient()`.
+
+### A plugin-based backend (Cordis)
+
+A backend composed of [Cordis](https://github.com/amine2233/swift-cordis) plugins wraps the client in its own
+plugin: a `NotificationSender` port the use cases depend on, an adapter over ``OpenPushHubServerAPIClient``,
+and a `PushNotificationsPlugin` that reads the configuration, provides the port under a `ServiceKey`, falls
+back to a no-op sender behind a feature flag, and drains the sends in flight when it is unloaded. The
+[CordisPluginExample](https://github.com/amine2233/openpushhub-kit/tree/main/Examples/CordisPluginExample)
+package implements it, with tests for each case and a payload type shared with the app.
 
 ### Another HTTP stack
 

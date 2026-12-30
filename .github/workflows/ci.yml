@@ -27,6 +27,11 @@ jobs:
         run: swift build --build-tests -Xswiftc -warnings-as-errors
       - name: Test
         run: swift test --skip-build
+      - name: Build and test the examples (CLIExample, CordisPluginExample)
+        run: |
+          for example in Examples/CLIExample Examples/CordisPluginExample; do
+            swift test --package-path "$example"
+          done
 
   macos:
     name: macOS (swift test, iOS simulator builds)

@@ -36,3 +36,13 @@ pushctl send --user u-123 --title "Order shipped" --body "On its way" --data '{"
 pushctl send --user u-123 --background --data '{"kind":"refresh"}'     # silent push
 pushctl status <push-id> --watch
 ```
+
+## Writing your own command line
+
+When a project needs its own tool (fixed targets, its own payload types, an ops or support script), build
+it on PushNotificationServerKit directly. The
+[CLIExample](https://github.com/amine2233/openpushhub-kit/tree/main/Examples/CLIExample) package does it
+with swift-argument-parser: `notify user <id> --title --body [--data json] [--silent] [--wait]` and
+`notify status <push-id>`. Its commands talk to a small `Notifier` protocol whose adapter wraps
+``OpenPushHubServerAPIClient``; the configuration comes from the same `OPENPUSHHUB_*` variables or an env
+file (never the key as a flag); its tests run the commands in-process over `FakeOpenPushHubServerClient`.

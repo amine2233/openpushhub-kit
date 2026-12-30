@@ -301,6 +301,35 @@ OpenPushHub app `sample-app` (bundle id `fr.intech-consulting.sample-app.push-no
 
 If OpenPushHub is only reachable on a private network (a VPN, a Tailscale tailnet…), the iPhone must be on it too.
 
+## Examples
+
+Three ready-to-run projects under [`Examples/`](Examples), each a separate package that depends on this
+one by local path (`.package(path: "../..")`): their dependencies (swift-argument-parser, Cordis, an Xcode
+project) never reach the SDK, which stays dependency-free.
+
+- **[PushNotificationSample](Examples/PushNotificationSample)** (iOS app): the app side end to end, with an
+  app target and a Notification Service Extension. Permission, registration, `identify` / `logout`, a
+  self-test push with APNs' exact answer, images, and a silent-push log. See
+  [Sample app and testing on a real iPhone](#sample-app-and-testing-on-a-real-iphone).
+- **[CLIExample](Examples/CLIExample)** (Linux / macOS): how a project writes **its own** command line on the
+  server SDK with swift-argument-parser: `notify user <id> --title --body [--data json] [--silent] [--wait]`
+  and `notify status <push-id>`. The commands talk to a small `Notifier` port whose adapter wraps the kit
+  client; configuration comes from `OPENPUSHHUB_*` or `--env-file`, never the key as a flag; the tests run
+  the commands in-process over `FakeOpenPushHubServerClient`. For a ready-made tool, use `pushctl`
+  ([openpushhub-cli](https://github.com/amine2233/openpushhub-cli)).
+- **[CordisPluginExample](Examples/CordisPluginExample)** (Linux / macOS): how a backend composed with
+  [Cordis](https://github.com/amine2233/swift-cordis) wraps the server SDK in its own plugin. A
+  `NotificationSender` port in a domain target, an OpenPushHub adapter, and a `PushNotificationsPlugin`
+  that reads its configuration, provides the port under a `ServiceKey`, falls back to a no-op sender when
+  its feature flag is off, and drains the sends in flight on shutdown. A `push-demo` executable boots the
+  kernel and sends an alert and a silent push carrying `ImageReadyPush`, a `Codable` payload shared with the
+  app and decoded the same way the app does.
+
+```bash
+swift test --package-path Examples/CLIExample && swift run --package-path Examples/CLIExample notify --help
+swift test --package-path Examples/CordisPluginExample && swift run --package-path Examples/CordisPluginExample push-demo u-123
+```
+
 ## Claude Code plugin
 
 This repository is also a Claude Code plugin: an `openpushhub-kit` skill that teaches an agent the
