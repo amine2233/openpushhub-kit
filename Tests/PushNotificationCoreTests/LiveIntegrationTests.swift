@@ -5,7 +5,7 @@ import Testing
 
 /// Runs against a real OpenPushHub when these variables are set (never commit their values):
 ///
-/// - `OPENPUSHHUB_TEST_BASE_URL`: the public API, e.g. `https://openpushhub.example.ts.net:8445`
+/// - `OPENPUSHHUB_TEST_BASE_URL`: the public API, e.g. `https://push.example.com`
 /// - `OPENPUSHHUB_TEST_APP_ID`: a throwaway OpenPushHub app
 /// - `OPENPUSHHUB_TEST_CLIENT_KEY`: its client key (`pk_…`)
 ///

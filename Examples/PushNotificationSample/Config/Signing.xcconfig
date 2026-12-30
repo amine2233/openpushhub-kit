@@ -1,0 +1,9 @@
+// Code signing of every target of the sample (project level).
+//
+// Put your Apple Developer team ID (Xcode ▸ Settings ▸ Accounts, or developer.apple.com ▸ Membership) in
+// OpenPushHub.local.xcconfig (git-ignored): DEVELOPMENT_TEAM = ABCDE12345. Left empty, simulator builds still
+// work; a device build asks for a team in Signing & Capabilities.
+
+DEVELOPMENT_TEAM =
+
+#include? "OpenPushHub.local.xcconfig"

@@ -8,9 +8,12 @@ options:
 packages:
   PushNotificationKit:
     path: ../..
+# Signing of every target: DEVELOPMENT_TEAM comes from Config/OpenPushHub.local.xcconfig (git-ignored).
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
 settings:
   base:
-    DEVELOPMENT_TEAM: FBZ344S5M3
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete

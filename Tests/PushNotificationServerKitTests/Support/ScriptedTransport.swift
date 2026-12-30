@@ -49,7 +49,7 @@ final class RecordingSleeper: Sendable {
 }
 
 enum ServerFixtures {
-    static let appID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
+    static let appID = "3F2504E0-4F89-41D3-9A0C-0305E82C3301"
     static let serverKey = "sk_ServerKey0123456789abcdefghijABCDEFGHIJwxyz"
     static let pushID = "1B4E28BA-2FA1-11D2-883F-0016D3CCA427"
 

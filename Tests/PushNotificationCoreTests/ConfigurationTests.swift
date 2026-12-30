@@ -4,17 +4,17 @@ import Testing
 
 @Suite("PushNotificationConfiguration")
 struct ConfigurationTests {
-    let appID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
+    let appID = "3F2504E0-4F89-41D3-9A0C-0305E82C3301"
     let clientKey = "pk_AbCdEf0123456789AbCdEf0123456789"
 
     @Test("accepts an https URL, a UUID and a client key")
     func valid() throws {
         let configuration = try PushNotificationConfiguration(
-            baseURL: #require(URL(string: "https://inlet.example.ts.net:8445")),
+            baseURL: #require(URL(string: "https://push.example.com")),
             appID: appID,
             clientKey: clientKey
         )
-        #expect(configuration.baseURL.absoluteString == "https://inlet.example.ts.net:8445")
+        #expect(configuration.baseURL.absoluteString == "https://push.example.com")
         #expect(configuration.appID == UUID(uuidString: appID))
         #expect(configuration.clientKey == clientKey)
         #expect(configuration.apnsEnvironment == nil)

@@ -5,7 +5,7 @@ import Foundation
 /// ```text
 /// # OpenPushHub app "sample-app"
 /// OPENPUSHHUB_BASE_URL=https://openpushhub.example.com:8445
-/// OPENPUSHHUB_APP_ID=838AFBB7-0045-4D85-9BBA-5FF938009546
+/// OPENPUSHHUB_APP_ID=3F2504E0-4F89-41D3-9A0C-0305E82C3301
 /// export OPENPUSHHUB_SERVER_KEY="sk_..."
 /// ```
 ///

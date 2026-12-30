@@ -13,7 +13,7 @@
 # else `swift run` in $OPENPUSHHUB_CLI_DIR (default: a checkout next to this one, ../openpushhub-cli).
 #
 # Example:
-#   ./scripts/send-push.sh ~/Work/pushhub/secrets/sample-app.env --user u-123 --title Hello --body World
+#   ./scripts/send-push.sh ~/secrets/sample-app.env --user u-123 --title Hello --body World
 set -euo pipefail
 
 usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }

@@ -4,7 +4,7 @@ import Testing
 
 @Suite("OpenPushHubServerConfiguration")
 struct ServerConfigurationTests {
-    static let appID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
+    static let appID = "3F2504E0-4F89-41D3-9A0C-0305E82C3301"
     static let serverKey = "sk_ServerKey0123456789abcdefghijABCDEFGHIJwxyz"
 
     @Test("valid values are accepted and the base URL is normalized")
@@ -145,13 +145,13 @@ struct EnvironmentFileTests {
         # OpenPushHub app "sample-app"
 
         OPENPUSHHUB_BASE_URL=https://openpushhub.example.com:8445
-        export OPENPUSHHUB_APP_ID = "838AFBB7-0045-4D85-9BBA-5FF938009546"
+        export OPENPUSHHUB_APP_ID = "3F2504E0-4F89-41D3-9A0C-0305E82C3301"
         OPENPUSHHUB_SERVER_KEY='sk_abc123'
         EMPTY=
         """)
         #expect(values == [
             "OPENPUSHHUB_BASE_URL": "https://openpushhub.example.com:8445",
-            "OPENPUSHHUB_APP_ID": "838AFBB7-0045-4D85-9BBA-5FF938009546",
+            "OPENPUSHHUB_APP_ID": "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
             "OPENPUSHHUB_SERVER_KEY": "sk_abc123",
             "EMPTY": ""
         ])
@@ -184,7 +184,7 @@ struct EnvironmentFileTests {
             .appendingPathComponent("openpushhub-\(UUID().uuidString).env")
         try """
         OPENPUSHHUB_BASE_URL=http://127.0.0.1:8097
-        OPENPUSHHUB_APP_ID=838AFBB7-0045-4D85-9BBA-5FF938009546
+        OPENPUSHHUB_APP_ID=3F2504E0-4F89-41D3-9A0C-0305E82C3301
         OPENPUSHHUB_SERVER_KEY=sk_abc123
         """.write(to: url, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: url) }

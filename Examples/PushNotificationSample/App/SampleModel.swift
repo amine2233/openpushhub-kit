@@ -179,7 +179,7 @@ final class SampleModel {
     /// https://github.com/amine2233/openpushhub-cli.
     var silentPushCommand: String {
         let target = state?.userId.map { "--user \($0)" } ?? "--user <userId>"
-        return #"pushctl send --env-file ~/Work/pushhub/secrets/sample-app.env --background \#(target) --data '{"kind":"refresh"}' --wait"#
+        return #"pushctl send --env-file ~/secrets/sample-app.env --background \#(target) --data '{"kind":"refresh"}' --wait"#
     }
 
     func copySilentPushCommand() {

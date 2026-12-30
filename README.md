@@ -1,6 +1,6 @@
 # Push Notification Kit
 
-Push notifications with [OpenPushHub](https://github.com/amine2233/openpushhub), on both sides:
+Push notifications with [OpenPushHub](https://github.com/amine2233/open-pushhub), on both sides:
 
 - **in the app** (iOS / macOS): registers the APNs token, attaches the logged-in user, sends a self-test,
   surfaces taps and silent pushes, through one singleton;
@@ -68,13 +68,13 @@ The app sets exactly three values, best per build configuration through an xccon
 | Info.plist key | Meaning | Example |
 | --- | --- | --- |
 | `OpenPushHubBaseURL` | Base URL of OpenPushHub's **public** API (the `/v1` listener) | `https://openpushhub.example.com:8445` |
-| `OpenPushHubAppID` | The OpenPushHub app UUID (admin, Apps) | `838AFBB7-…` |
+| `OpenPushHubAppID` | The OpenPushHub app UUID (admin, Apps) | `3F2504E0-…` |
 | `OpenPushHubClientKey` | The app's **client key** | `pk_…` |
 
 ```text
 // Config/OpenPushHub.xcconfig   (`//` starts a comment in an xcconfig: write https:/$()/host)
 OPENPUSHHUB_BASE_URL = https:/$()/openpushhub.example.com:8445
-OPENPUSHHUB_APP_ID = 838AFBB7-0045-4D85-9BBA-5FF938009546
+OPENPUSHHUB_APP_ID = 3F2504E0-4F89-41D3-9A0C-0305E82C3301
 OPENPUSHHUB_CLIENT_KEY = pk_...
 ```
 
@@ -263,8 +263,8 @@ TypeScript / Kotlin / Python / Go client from it. Details: the DocC article *Sen
 # Install from a checkout of openpushhub-cli (next to this repository)
 swift build -c release --product pushctl      # or: mise run install (→ ~/.local/bin)
 
-pushctl config check --env-file ~/Work/pushhub/secrets/sample-app.env
-pushctl send --env-file ~/Work/pushhub/secrets/sample-app.env --user u-123 --title Hello --body World --wait
+pushctl config check --env-file ~/secrets/sample-app.env
+pushctl send --env-file ~/secrets/sample-app.env --user u-123 --title Hello --body World --wait
 pushctl send --all --title "New version" --body "Update now" --badge 1 --image-url https://…/hero.png
 pushctl send --user u-123 --background --data '{"kind":"refresh"}'          # silent push
 pushctl status <push-id> --watch        pushctl cancel <push-id>        … --json for scripts
@@ -280,15 +280,16 @@ never a flag value (shell history): environment, env file, or `--server-key-stdi
 OpenPushHub app `sample-app` (bundle id `fr.intech-consulting.sample-app.push-notification`).
 
 1. Copy `Config/OpenPushHub.local.xcconfig.example` to `Config/OpenPushHub.local.xcconfig` (git-ignored) and fill in
-   the base URL, app id and **client** key from the OpenPushHub admin.
-2. On the Mac, sign in to Xcode with the team account (Settings ▸ Accounts, team `FBZ344S5M3`), then
+   the base URL, app id and **client** key from the OpenPushHub admin, and your Apple Developer team ID
+   (`DEVELOPMENT_TEAM`, read by `Config/Signing.xcconfig`).
+2. On the Mac, sign in to Xcode with that team's account (Settings ▸ Accounts), then
    `mise run sample:open` (runs xcodegen and opens the project).
 3. Select your iPhone, Run. Automatic signing creates the App IDs with the Push Notifications capability.
 4. In the app: **Request permission** → **Register** → **Send test notification**. The card shows whether
    Apple accepted it, or the exact APNs reason. **Login as** attaches a user.
 5. Check the OpenPushHub admin: Devices (your iPhone, user, environment `sandbox`) and Pushes.
 6. Backend → user path, from the machine holding the server key:
-   `pushctl send --env-file ~/Work/pushhub/secrets/sample-app.env --user <userId> --title Hello --body World --wait`
+   `pushctl send --env-file ~/secrets/sample-app.env --user <userId> --title Hello --body World --wait`
    (also `--device <id>`, `--all`, `--data '{"k":"v"}'`, `--image-url https://…`).
    `pushctl` comes from [openpushhub-cli](https://github.com/amine2233/openpushhub-cli).
    `scripts/send-push.sh ENV_FILE …` is kept as a thin wrapper over `pushctl send --wait`: it uses `pushctl`
@@ -298,7 +299,7 @@ OpenPushHub app `sample-app` (bundle id `fr.intech-consulting.sample-app.push-no
    background pushes received, persisted so they show after the app ran in the background. Backend path:
    `pushctl send --env-file … --background --user <userId> --data '{"kind":"refresh"}'` (the footer copies it).
 
-The iPhone must be on Tailscale to reach a tailnet URL.
+If OpenPushHub is only reachable on a private network (a VPN, a Tailscale tailnet…), the iPhone must be on it too.
 
 ## Claude Code plugin
 
