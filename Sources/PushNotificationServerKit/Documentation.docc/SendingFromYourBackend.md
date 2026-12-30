@@ -12,8 +12,8 @@ network.
 .product(name: "PushNotificationServerKit", package: "openpushhub-kit"),
 ```
 
-Only Foundation (FoundationNetworking on Linux). `swift-argument-parser` is resolved for `pushctl` but not
-built into your server.
+Only Foundation (FoundationNetworking on Linux): the package has no third-party dependency. The `pushctl`
+command line is a separate package, [openpushhub-cli](https://github.com/amine2233/openpushhub-cli).
 
 ## 2. Configuration
 

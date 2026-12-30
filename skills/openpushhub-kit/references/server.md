@@ -54,6 +54,9 @@ network, 429, 5xx; POST only on 429 or a connection that failed before sending (
 
 ## pushctl
 
+Separate package: [openpushhub-cli](https://github.com/amine2233/openpushhub-cli) (`swift build -c release
+--product pushctl` in its checkout). Not a product of openpushhub-kit.
+
 ```text
 pushctl send (--all | --user U… | --device D…) --title --body [--subtitle] [--badge] [--sound | --silent-sound]
              [--image-url] [--category] [--thread-id] [--data '{json}' | --data-file f] [--background]

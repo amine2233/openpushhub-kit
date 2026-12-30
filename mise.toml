@@ -75,18 +75,6 @@ run = "swift test --filter LiveIntegrationTests"
 description = "Run the live server SDK test (needs OPENPUSHHUB_BASE_URL, OPENPUSHHUB_APP_ID, OPENPUSHHUB_SERVER_KEY, OPENPUSHHUB_TEST_CLIENT_KEY, OPENPUSHHUB_SERVER_LIVE_USER)"
 run = "swift test --filter ServerLiveIntegrationTests"
 
-[tasks.pushctl]
-description = "Run pushctl from this checkout (arguments after --)"
-run = "swift run --quiet pushctl"
-
-[tasks."pushctl install"]
-description = "Build pushctl in release and install it in ~/.local/bin"
-run = """
-swift build -c release --product pushctl
-mkdir -p ~/.local/bin
-install -m 755 "$(swift build -c release --show-bin-path)/pushctl" ~/.local/bin/pushctl
-"""
-
 [tasks."sample:generate"]
 description = "Generate the sample Xcode project (xcodegen)"
 dir = "Examples/PushNotificationSample"

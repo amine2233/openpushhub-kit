@@ -1,13 +1,15 @@
 ---
 name: openpushhub-kit
-description: Integrate OpenPushHub push notifications end to end with the openpushhub-kit package. App side (iOS / macOS SwiftUI, PushNotificationKit, PushNotifications.shared singleton) - xcconfig configuration (base URL, app id, client key pk_), permission, APNs token forwarding, identify / logout / unregister policy, sendTestNotification, taps, silent background pushes (onBackgroundNotification), typed Codable payloads (payload.decode), image Notification Service Extension. Backend side (any Swift server, Vapor, Linux) - PushNotificationServerKit (OpenPushHubServerClient with the server key sk_, send / sendToAll / sendSilent / status / waitUntilFinished / cancel) and the pushctl CLI. Testing with PushNotificationKitTesting fakes. Use for anything about push notifications, APNs tokens, OpenPushHub, device registration, sending pushes from a backend or a script, or notification taps.
+description: Integrate OpenPushHub push notifications end to end with the openpushhub-kit package. App side (iOS / macOS SwiftUI, PushNotificationKit, PushNotifications.shared singleton) - xcconfig configuration (base URL, app id, client key pk_), permission, APNs token forwarding, identify / logout / unregister policy, sendTestNotification, taps, silent background pushes (onBackgroundNotification), typed Codable payloads (payload.decode), image Notification Service Extension. Backend side (any Swift server, Vapor, Linux) - PushNotificationServerKit (OpenPushHubServerClient with the server key sk_, send / sendToAll / sendSilent / status / waitUntilFinished / cancel) and the pushctl CLI (separate package openpushhub-cli). Testing with PushNotificationKitTesting fakes. Use for anything about push notifications, APNs tokens, OpenPushHub, device registration, sending pushes from a backend or a script, or notification taps.
 ---
 
 # PushNotificationKit
 
 OpenPushHub SDKs for both sides. **App**: one singleton, `PushNotifications.shared`, configured once (product
 `PushNotificationKit`). **Backend**: `OpenPushHubServerClient` (product `PushNotificationServerKit`, Linux,
-no third-party dependency) or the `pushctl` CLI. Both share the types of `PushNotificationShared`
+no third-party dependency) or the `pushctl` CLI (separate package
+[openpushhub-cli](https://github.com/amine2233/openpushhub-cli), built on the server SDK; the kit itself has
+no `swift-argument-parser` dependency). Both share the types of `PushNotificationShared`
 (`PushMessage`, `PushTarget`, `PushNotificationPayload`, `PushPayloadValue`). Read `references/api.md`
 (app), `references/server.md` (backend, CLI) and `references/testing.md` (tests).
 

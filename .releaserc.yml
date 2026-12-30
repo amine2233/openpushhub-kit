@@ -15,6 +15,5 @@ plugins:
     - assets:
         - README.md
         - CHANGELOG.md
-        - Sources/PushCtlCommands/PushCtlVersion.swift
       message: "chore(release): ${nextRelease.version}\n\n${nextRelease.notes}"
   - "@semantic-release/github"

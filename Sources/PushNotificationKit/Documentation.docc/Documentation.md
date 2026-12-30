@@ -25,7 +25,8 @@ struct MyApp: App {
   received while the app is open; `payload.decode(MyPush.self)` reads the `Codable` data the backend sent.
 
 Only the client key (`pk_…`) ships in the app. The server key (`sk_…`) stays on your backend, which sends
-pushes with `POST /v1/pushes`, for example with PushNotificationServerKit or `pushctl` from this package.
+pushes with `POST /v1/pushes`, for example with PushNotificationServerKit or `pushctl`
+([openpushhub-cli](https://github.com/amine2233/openpushhub-cli)).
 
 ## Topics
 

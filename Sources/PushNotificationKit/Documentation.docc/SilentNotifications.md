@@ -46,7 +46,7 @@ try await openPushHub.sendSilent(data: RefreshPush(scope: "inbox"), to: .user("u
 ```
 
 ```bash
-pushctl send --user u-123 --background --data '{"kind":"refresh","scope":"inbox"}'
+pushctl send --user u-123 --background --data '{"kind":"refresh","scope":"inbox"}'   # pushctl: openpushhub-cli
 ```
 
 A background push has no title, body, badge nor sound, `contentAvailable` is `true`, and OpenPushHub sends it with

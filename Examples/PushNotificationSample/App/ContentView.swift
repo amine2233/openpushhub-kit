@@ -153,6 +153,9 @@ struct ContentView: View {
                 )
                 Button("Copy the backend command (pushctl)") { model.copySilentPushCommand() }
                     .font(.footnote)
+                Text("pushctl: github.com/amine2233/openpushhub-cli")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }

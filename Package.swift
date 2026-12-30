@@ -32,15 +32,7 @@ let package = Package(
         .library(
             name: "PushNotificationKitTesting",
             targets: ["PushNotificationKitTesting"]
-        ),
-        .executable(
-            name: "pushctl",
-            targets: ["pushctl"]
         )
-    ],
-    dependencies: [
-        // Only the `pushctl` executable uses it: apps resolve it but never build it.
-        .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.6.0")
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -79,19 +71,6 @@ let package = Package(
                 .target(name: "PushNotificationServerKit")
             ]
         ),
-        .target(
-            name: "PushCtlCommands",
-            dependencies: [
-                .target(name: "PushNotificationServerKit"),
-                .product(name: "ArgumentParser", package: "swift-argument-parser")
-            ]
-        ),
-        .executableTarget(
-            name: "pushctl",
-            dependencies: [
-                .target(name: "PushCtlCommands")
-            ]
-        ),
         .testTarget(
             name: "PushNotificationCoreTests",
             dependencies: ["PushNotificationCore", "PushNotificationKitTesting"]
@@ -108,13 +87,6 @@ let package = Package(
             name: "PushNotificationServerKitTests",
             dependencies: [
                 "PushNotificationServerKit",
-                "PushNotificationKitTesting"
-            ]
-        ),
-        .testTarget(
-            name: "PushCtlTests",
-            dependencies: [
-                "PushCtlCommands",
                 "PushNotificationKitTesting"
             ]
         )

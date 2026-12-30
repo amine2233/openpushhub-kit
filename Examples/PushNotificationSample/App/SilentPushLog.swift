@@ -2,7 +2,7 @@ import Foundation
 import PushNotificationKit
 
 /// The custom data of the sample's silent pushes, as the backend sends it:
-/// `pushctl send --background --user <id> --data '{"kind":"refresh"}'` or
+/// `pushctl send --background --user <id> --data '{"kind":"refresh"}'` (openpushhub-cli) or
 /// `openPushHub.sendSilent(data: RefreshPush(kind: "refresh"), to: .user(id))` with
 /// PushNotificationServerKit.
 /// In a real project this type lives in a module shared by the app and the backend.

@@ -5,13 +5,14 @@ Push notifications with [OpenPushHub](https://github.com/amine2233/openpushhub),
 - **in the app** (iOS / macOS): registers the APNs token, attaches the logged-in user, sends a self-test,
   surfaces taps and silent pushes, through one singleton;
 - **on the backend** (any Swift server, Linux or macOS): sends pushes to the app's users in three lines
-  (`PushNotificationServerKit`), or from a terminal with `pushctl`.
+  (`PushNotificationServerKit`), or from a terminal with `pushctl`
+  ([openpushhub-cli](https://github.com/amine2233/openpushhub-cli)).
 
 Both sides share the same types: a `Codable` payload sent by the backend decodes as is in the app.
 
 ## Platform Requirements
 
-- iOS 18+ / macOS 15+ (app SDK); Linux or macOS 15+ (server SDK, `pushctl`)
+- iOS 18+ / macOS 15+ (app SDK); Linux or macOS 15+ (server SDK)
 - Swift 6.0 (strict concurrency)
 
 ## Installation
@@ -53,13 +54,12 @@ import PushNotificationKit
 | `PushNotificationServiceExtensionKit` | `PushNotificationServiceExtension`: attaches the `image-url` image | UserNotifications |
 | `PushNotificationShared` | The types both sides share: `PushMessage`, `PushTarget`, `PushNotificationPayload` (+ `decode(_:)`), `PushPayloadValue`, `PushStatus`, `HTTPTransport`, the error envelope | no (Linux) |
 | `PushNotificationServerKit` | Backend SDK: `OpenPushHubServerClient` (send / status / wait / cancel), `OpenPushHubServerConfiguration`, typed errors | no (Linux) |
-| `pushctl` (executable) | Command line built on the server SDK | no (Linux) |
 | `PushNotificationKitTesting` | Fakes of every protocol (`FakeOpenPushHubAPIClient`, `FakeOpenPushHubServerClient`…), fixtures, `resetForTesting()` | no |
 
 `import PushNotificationKit` re-exports `PushNotificationCore`, which re-exports `PushNotificationShared`;
 `import PushNotificationServerKit` re-exports `PushNotificationShared` too. Keep `PushNotificationKitTesting`
-in test targets only. The server SDK has no third-party dependency; `swift-argument-parser` is used by
-`pushctl` only (apps resolve it, never build it).
+in test targets only. The package has no third-party dependency. The `pushctl` command line lives in its
+own package, [openpushhub-cli](https://github.com/amine2233/openpushhub-cli), built on the server SDK.
 
 ## Configuration
 
@@ -177,7 +177,7 @@ The SDK calls the completion handler with the result, at most 25 s later (`.fail
 cancelled past that; iOS allows about 30 s). Without a handler it answers `.noData`. Self-test:
 `try await PushNotifications.shared.sendTestNotification(background: true, data: ["kind": .string("refresh")])`.
 Backend side: `openPushHub.sendSilent(data: RefreshPush(scope: "inbox"), to: .user("u-123"))` or
-`pushctl send --user u-123 --background --data '{"scope":"inbox"}'`.
+`pushctl send --user u-123 --background --data '{"scope":"inbox"}'` ([openpushhub-cli](#send-from-the-command-line)).
 
 Apple's limits: delivery is best effort and throttled (roughly 2-3 per hour, less in Low Power Mode), never
 after the user force-quit the app, only with Background Modes ▸ Remote notifications, and OpenPushHub sends them
@@ -255,14 +255,13 @@ TypeScript / Kotlin / Python / Go client from it. Details: the DocC article *Sen
 
 ## Send from the command line
 
-`pushctl` is built on the server SDK (same configuration, types and errors).
+`pushctl` is built on the server SDK (same configuration, types and errors). It lives in its own package,
+[openpushhub-cli](https://github.com/amine2233/openpushhub-cli), so this SDK does not depend on
+`swift-argument-parser`. Installation, every option and the exit codes: its README.
 
 ```bash
-# Install: Mintfile line (then `mint bootstrap`) …
-ssh://git@github.com/amine2233/openpushhub-kit.git@1.0.0
-mint run openpushhub-kit pushctl --help
-# … or from a checkout
-swift build -c release --product pushctl      # or: mise run "pushctl install" (→ ~/.local/bin)
+# Install from a checkout of openpushhub-cli (next to this repository)
+swift build -c release --product pushctl      # or: mise run install (→ ~/.local/bin)
 
 pushctl config check --env-file ~/Work/pushhub/secrets/sample-app.env
 pushctl send --env-file ~/Work/pushhub/secrets/sample-app.env --user u-123 --title Hello --body World --wait
@@ -274,19 +273,6 @@ pushctl status <push-id> --watch        pushctl cancel <push-id>        … --js
 Configuration, highest precedence first: `--base-url` / `--app-id`, then `OPENPUSHHUB_BASE_URL`,
 `OPENPUSHHUB_APP_ID`, `OPENPUSHHUB_SERVER_KEY`, then `--env-file` (default `$OPENPUSHHUB_ENV_FILE`). The server key is
 never a flag value (shell history): environment, env file, or `--server-key-stdin`.
-
-`send` options: `--all | --user U… | --device D…`, `--title`, `--body`, `--subtitle`, `--badge`,
-`--sound NAME | --silent-sound`, `--image-url`, `--category`, `--thread-id`, `--data '{json}' | --data-file f`,
-`--background`, `--priority high|normal`, `--ttl s`, `--collapse-id`, `--idempotency-key`, `--wait`,
-`--timeout s`, `--json`. While waiting, a progress line shows sent / failed / pending per platform.
-
-| Exit code | Meaning |
-| --- | --- |
-| 0 | done (with `--wait` / `--watch`: `completed`) |
-| 2 / 3 / 4 / 5 | `partiallyFailed` / `failed` / `cancelled` / still pending at `--timeout` |
-| 10 / 11 | push not found / conflict (cancelling a finished push) |
-| 64 / 65 / 66 | bad command line / notification or data refused / unreadable file |
-| 69 / 75 / 77 / 78 | OpenPushHub unreachable or 5xx / rate limited / server key refused / configuration |
 
 ## Sample app and testing on a real iPhone
 
@@ -304,7 +290,9 @@ OpenPushHub app `sample-app` (bundle id `fr.intech-consulting.sample-app.push-no
 6. Backend → user path, from the machine holding the server key:
    `pushctl send --env-file ~/Work/pushhub/secrets/sample-app.env --user <userId> --title Hello --body World --wait`
    (also `--device <id>`, `--all`, `--data '{"k":"v"}'`, `--image-url https://…`).
-   `scripts/send-push.sh ENV_FILE …` is kept as a thin wrapper over `pushctl send --wait`.
+   `pushctl` comes from [openpushhub-cli](https://github.com/amine2233/openpushhub-cli).
+   `scripts/send-push.sh ENV_FILE …` is kept as a thin wrapper over `pushctl send --wait`: it uses `pushctl`
+   from the PATH, else `swift run` in a sibling `../openpushhub-cli` checkout (or `$OPENPUSHHUB_CLI_DIR`).
 7. Silent push: **Send me a silent push** asks OpenPushHub for a silent self-test
    (`sendTestNotification(background: true, data:)`) and shows APNs' answer; the **Silent push** log lists the
    background pushes received, persisted so they show after the app ran in the background. Backend path:
@@ -325,7 +313,7 @@ claude plugin install openpushhub-kit@openpushhub-kit
 ## Testing
 
 ```bash
-mise run test                 # swift test (Core, server kit and pushctl run on Linux too)
+mise run test                 # swift test (Core and the server kit run on Linux too)
 mise run "test live"          # device SDK against a real OpenPushHub, see below
 mise run "test live server"   # server SDK against a real OpenPushHub
 ```

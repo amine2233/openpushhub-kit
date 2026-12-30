@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "openpushhub-kit",
-      "description": "OpenPushHub push notifications end to end: receive them in iOS / macOS apps (PushNotificationKit: configuration, users, self-test, taps, silent pushes, images) and send them from any Swift backend or the pushctl CLI (PushNotificationServerKit), with shared Codable payloads and testing fakes.",
+      "description": "OpenPushHub push notifications end to end: receive them in iOS / macOS apps (PushNotificationKit: configuration, users, self-test, taps, silent pushes, images) and send them from any Swift backend (PushNotificationServerKit) or the pushctl CLI (openpushhub-cli), with shared Codable payloads and testing fakes.",
       "source": "./",
       "version": "1.0.0",
       "category": "development",
