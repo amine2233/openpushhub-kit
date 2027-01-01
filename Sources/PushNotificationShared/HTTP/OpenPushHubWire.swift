@@ -68,7 +68,8 @@ package enum OpenPushHubWire {
     /// Validates an OpenPushHub base URL and strips a trailing `/` or `/v1`.
     package static func normalize(
         baseURL: URL,
-        allowsInsecureLocalhost: Bool
+        allowsInsecureLocalhost: Bool,
+        allowsInsecurePrivateServiceName: Bool = false
     ) -> Result<URL, BaseURLProblem> {
         guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
               let scheme = components.scheme?.lowercased(),
@@ -83,6 +84,8 @@ package enum OpenPushHubWire {
         case "https":
             break
         case "http" where allowsInsecureLocalhost && localHosts.contains(host.lowercased()):
+            break
+        case "http" where allowsInsecurePrivateServiceName && isPrivateServiceName(host):
             break
         case "http":
             return .failure(.insecure)
@@ -101,6 +104,14 @@ package enum OpenPushHubWire {
         guard let url = components.url else { return .failure(.invalid) }
 
         return .success(url)
+    }
+
+    /// A single-label host (`openpushhub`): a container or service name on a private network, which public
+    /// DNS never resolves. Dotted names and IP literals are not private service names.
+    package static func isPrivateServiceName(_ host: String) -> Bool {
+        let lowered = host.lowercased()
+        return !lowered.isEmpty && !lowered.contains(".") && !lowered.contains(":")
+            && lowered.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
     }
 
     private struct ErrorEnvelope: Decodable {
