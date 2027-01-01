@@ -20,11 +20,14 @@ struct ServerConfigurationTests {
         #expect(configuration.requestTimeout == 30)
     }
 
-    @Test("http is accepted for localhost only", arguments: [
+    @Test("http is accepted for localhost and private service names only", arguments: [
         ("http://localhost:8097", true),
         ("http://127.0.0.1:8097", true),
         ("http://[::1]:8097", true),
-        ("http://openpushhub.example.com", false)
+        ("http://openpushhub:8097", true),
+        ("http://openpushhub.example.com", false),
+        ("http://openpushhub.internal:8097", false),
+        ("http://10.0.0.5:8097", false)
     ])
     func httpOnlyForLocalhost(url: String, accepted: Bool) {
         let result = Result { () throws(OpenPushHubServerConfigurationError) in

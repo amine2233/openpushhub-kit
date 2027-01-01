@@ -40,13 +40,18 @@ public struct OpenPushHubServerConfiguration: Sendable, Hashable {
     ///
     /// - Parameters:
     ///   - baseURL: Base URL of OpenPushHub's public API. `https` is required; `http` is accepted for
-    ///     `localhost`, `127.0.0.1` and `::1` only.
+    ///     `localhost`, `127.0.0.1` and `::1`, and for a single-label service name of a private network
+    ///     (`http://openpushhub:8097`, e.g. a shared Docker network) that public DNS never resolves.
     ///   - appID: The OpenPushHub app UUID.
     ///   - serverKey: The server key, `sk_…`. A client key (`pk_…`) is rejected with
     ///     ``OpenPushHubServerConfigurationError/clientKeyNotAllowed``.
     /// - Throws: ``OpenPushHubServerConfigurationError``.
     public init(baseURL: URL, appID: UUID, serverKey: String) throws(OpenPushHubServerConfigurationError) {
-        switch OpenPushHubWire.normalize(baseURL: baseURL, allowsInsecureLocalhost: true) {
+        switch OpenPushHubWire.normalize(
+            baseURL: baseURL,
+            allowsInsecureLocalhost: true,
+            allowsInsecurePrivateServiceName: true
+        ) {
         case let .success(url):
             self.baseURL = url
         case .failure(.insecure):
